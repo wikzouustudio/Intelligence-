@@ -1,8 +1,8 @@
 {
-  "name": "orbi",
+  "name": "reign",
   "version": "1.0.0",
   "private": true,
-  "description": "Orbi — le réseau social où ta photo peut faire la Une.",
+  "description": "Reign — un trône, une photo, tout le monde veut la place.",
   "main": "server.js",
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js"
