@@ -1,0 +1,14 @@
+{
+  "name": "orbi",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Orbi — le réseau social où ta photo peut faire la Une.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning server.js"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "license": "UNLICENSED"
+}

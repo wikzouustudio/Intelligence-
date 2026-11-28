@@ -53,7 +53,7 @@ img{display:block}
 .hide{display:none!important}
 
 /* ---------- Logo ---------- */
-.logo{display:block;flex-shrink:0}
+.logo{display:block;flex-shrink:0;overflow:visible}
 .logo .sat{transform-origin:24px 24px}
 .logo.spin .sat{animation:orbit 6s linear infinite}
 @keyframes orbit{to{transform:rotate(360deg)}}
@@ -391,8 +391,13 @@ img{display:block}
 .story .tapL{left:0;width:33%}.story .tapR{right:0;width:67%}
 .story .scap{position:absolute;z-index:2;left:16px;right:16px;bottom:calc(26px + env(safe-area-inset-bottom,0px));font-size:15px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
 
+/* ---------- Chargement ---------- */
+.loading{display:grid;place-items:center;padding:90px 0}
+.auth-seg{justify-content:center;padding:4px 0 2px;width:100%}
+.auth-seg button{flex:1}
+
 /* ---------- Toast ---------- */
-#toast{position:fixed;left:50%;bottom:calc(var(--tabs-h) + 18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:90;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:92vw}
+#toast{position:fixed;z-index:110;left:50%;bottom:calc(var(--tabs-h) + 18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px;width:max-content;max-width:92vw}
 #toast div{background:#202124;color:#fff;padding:11px 18px;border-radius:14px;font-size:14px;box-shadow:var(--shadow2);animation:toast 2.8s ease forwards;display:flex;align-items:center;gap:10px}
 #toast div .ic{width:18px;height:18px;color:var(--amber)}
 @keyframes toast{0%{opacity:0;transform:translateY(10px)}8%,85%{opacity:1;transform:none}100%{opacity:0}}
@@ -445,10 +450,9 @@ img{display:block}
 <script>
 "use strict";
 /* =========================================================
-   ORBI — réseau social (prototype 100 % navigateur)
-   Les données sont stockées sur l'appareil (localStorage).
+   ORBI — réseau social (client)
+   Parle au serveur via /api (voir server.js).
    ========================================================= */
-const KEY = 'orbi.v1';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function rng(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -576,188 +580,91 @@ function sceneSVG(k,s){
 }
 const _sc=new Map();
 function sceneURL(k,s){const key=k+s;if(!_sc.has(key))_sc.set(key,'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(sceneSVG(k,s)));return _sc.get(key)}
-const imgOf=p=>p?(p.img||sceneURL(p.scene.k,p.scene.s)):'';
 
-/* ---------- Données de départ ---------- */
-const USERS=[
- {id:'lea',name:'Léa Martin',handle:'lea.lumiere',c:['#ff6b6b','#feca57'],bio:'Chasseuse de golden hours ☀️\nLyon · photo & voyages',loc:'Lyon',k:['sunset','lake','desert'],posts:1,v:1},
- {id:'yanis',name:'Yanis Benali',handle:'yanis.urbex',c:['#5f27cd','#48dbfb'],bio:'Toits, néons et nuits blanches',loc:'Paris',k:['city','night'],posts:1},
- {id:'ines',name:'Inès Diallo',handle:'ines.dreams',c:['#ff9ff3','#a29bfe'],bio:'Couleurs & douceur. Art numérique.',loc:'Bordeaux',k:['abstract','sunset'],posts:1,v:1},
- {id:'tom',name:'Tom Rivière',handle:'tom.outdoor',c:['#10ac84','#1dd1a1'],bio:'Montagne > tout 🏔️',loc:'Chamonix',k:['forest','lake','sunset'],posts:1},
- {id:'sofia',name:'Sofia Costa',handle:'sofiacosta',c:['#0abde3','#2e86de'],bio:'Océan addict 🌊 Biarritz',loc:'Biarritz',k:['ocean','sunset'],posts:1,v:1},
- {id:'nael',name:'Naël',handle:'nael.nuit',c:['#341f97','#ee5253'],bio:'Astrophoto amateur ✨ Je dors le jour.',loc:'Pic du Midi',k:['night','lake'],posts:1},
- {id:'chloe',name:'Chloé Petit',handle:'chlo.art',c:['#f368e0','#ff9f43'],bio:'Artiste · commandes ouvertes',loc:'Nantes',k:['abstract','city'],posts:1},
- {id:'adam',name:'Adam Kader',handle:'adam.sahara',c:['#e58e26','#b71540'],bio:'Voyage lent, désert & silence',loc:'Merzouga',k:['desert','ocean','night'],posts:1},
- {id:'manon',name:'Manon L.',handle:'manon.clic',c:['#fd79a8','#fdcb6e'],bio:'Un clic par jour',loc:'Lille',k:['city','abstract']},
- {id:'hugo',name:'Hugo',handle:'hugo_lens',c:['#00b894','#0984e3'],bio:'Objectif 35 mm',loc:'Grenoble',k:['forest','lake']},
- {id:'zoe',name:'Zoé',handle:'zoe.pix',c:['#e17055','#d63031'],bio:'Pixels & poésie',loc:'Toulouse',k:['sunset','ocean']},
- {id:'enzo',name:'Enzo M.',handle:'enzo.frames',c:['#6c5ce7','#00cec9'],bio:'Cadres serrés, ciels ouverts',loc:'Nice',k:['ocean','desert']},
- {id:'jade',name:'Jade',handle:'jade.objectif',c:['#a29bfe','#e84393'],bio:'Toujours un appareil sur moi',loc:'Rennes',k:['night','city']},
- {id:'orbi',name:'Orbi',handle:'orbi',c:['#2F7BFF','#F0386B'],bio:'Le compte officiel.\nChaque jour, une photo fait la Une.',loc:'Partout',k:['abstract'],posts:1,v:1,official:1},
-];
-const UMAP=Object.fromEntries(USERS.map(u=>[u.id,u]));
-const CAPS={
- sunset:[["Le ciel a pris feu ce soir 🔥 #goldenhour #coucherdesoleil","Annecy"],["Dernière lumière sur les crêtes. #montagne #goldenhour","Chamonix"],["Rien ne vaut ce moment-là. #coucherdesoleil #ciel","Lyon"],["Ce rose-là, je ne l'avais jamais vu. #ciel #goldenhour","Arcachon"]],
- ocean:[["Le bruit des vagues, c'est ma thérapie 🌊 #ocean #surf","Biarritz"],["Horizon infini. #mer #horizon","Étretat"],["Marée haute, esprit léger. #bleu #ocean","Hossegor"]],
- night:[["Voie lactée à 2h du matin, ça valait le réveil ✨ #astro #nuit","Pic du Midi"],["Les aurores, enfin. #nuitetoilee #astro","Laponie"],["Les étoiles ne dorment jamais. #nuit #ciel","Ardèche"]],
- city:[["Néons et pluie fine. #ville #nuit","Paris"],["Vue des toits, la ville respire. #urbex #toits","Marseille"],["Skyline au crépuscule. #maville #ville","La Défense"]],
- desert:[["Le silence a une couleur. #desert #voyage","Merzouga"],["Dunes à perte de vue. #sahara #minimalisme","Sahara"],["Trois heures de marche pour ce lever de soleil. #desert #voyage","Wadi Rum"]],
- abstract:[["Nouvelle pièce de ma série « Rêves liquides » #art #digitalart",""],["Juste des couleurs qui s'aiment. #couleurs #art",""],["Fond d'écran offert, servez-vous 💫 #wallpaper #couleurs",""]],
- forest:[["Brume du matin dans les sapins 🌲 #foret #nature","Vosges"],["Se perdre pour mieux se retrouver. #rando #nature","Jura"]],
- lake:[["Miroir parfait ce matin. #reflets #lac","Lac d'Annecy"],["Le lac a dédoublé les montagnes. #reflets #montagne","Lac Blanc"]]
-};
-const CMT=["Incroyable 😍","Ça mérite la Une !","Les couleurs 🔥","Tu m'emmènes la prochaine fois ?","Quel cadrage 👌","Fond d'écran direct","Je vote pour toi au Spot !","Magnifique 👏","C'est où exactement ?","Trop beau","J'en reviens pas de cette lumière","Top 3 au Spot, minimum"];
-const THEMES=[
- {n:'Golden hour',d:"La lumière dorée de fin de journée. Montre-nous ton plus beau ciel.",k:['sunset','desert','ocean']},
- {n:'Reflets',d:"Eau, vitres, flaques : tout ce qui dédouble le monde.",k:['lake','ocean','city']},
- {n:'Nuit étoilée',d:"Quand la ville dort, le ciel se réveille.",k:['night']},
- {n:'Ma ville',d:"Ton quartier, tes rues, ta vue préférée.",k:['city']},
- {n:'Horizon',d:"Une ligne, deux mondes. Montre-nous ton horizon.",k:['ocean','desert','sunset']},
- {n:'Couleurs vives',d:"Sature tout. Plus c'est vif, mieux c'est.",k:['abstract']},
- {n:'Sommets',d:"Crêtes, pics et grands espaces.",k:['sunset','lake','forest']},
- {n:'Forêt',d:"Arbres, brume et chemins secrets.",k:['forest']},
- {n:'Minimalisme',d:"Moins de choses, plus d'émotion.",k:['desert','abstract']},
- {n:'Bleu',d:"Toutes les nuances, du ciel à l'océan.",k:['ocean','night','lake']},
-];
 const FILTERS=[['none','Normal',''],['eclat','Éclat','contrast(1.15) saturate(1.4)'],['ambre','Ambre','sepia(.35) saturate(1.45) hue-rotate(-12deg)'],['givre','Givre','saturate(.8) hue-rotate(18deg) brightness(1.06)'],['noir','Noir','grayscale(1) contrast(1.18)'],['reve','Rêve','saturate(1.55) brightness(1.08) hue-rotate(-18deg)'],['retro','Rétro','sepia(.55) contrast(.92) brightness(1.06)'],['neon','Néon','saturate(2) contrast(1.1) hue-rotate(25deg)']];
 const FMAP=Object.fromEntries(FILTERS.map(f=>[f[0],f[2]]));
 const fstyle=p=>p&&p.filter&&FMAP[p.filter]?` style="filter:${FMAP[p.filter]}"`:'';
+const imgOf=p=>!p?'':(p.img||(p.scene?sceneURL(p.scene.k,p.scene.s):''));
 const COLORS=[['#2F7BFF','#8B5CF6'],['#F0386B','#FFB400'],['#1DB954','#0ea5e9'],['#8B5CF6','#F0386B'],['#ff9f43','#ee5253'],['#111827','#4b5563']];
-
-/* ---------- Dates ---------- */
 const pad=n=>String(n).padStart(2,'0');
-const dayKey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const dayStart=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).getTime()};
-const shiftDay=(k,n)=>{const[y,m,d]=k.split('-').map(Number);return dayKey(new Date(y,m-1,d+n))};
-const dayIdx=k=>{const[y,m,d]=k.split('-').map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
-const themeOf=k=>THEMES[dayIdx(k)%THEMES.length];
 const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
-const dayLabel=k=>{const[y,m,d]=k.split('-').map(Number);return `${d} ${MOIS[m-1]}`};
+const dayLabel=k=>{const[,m,d]=k.split('-').map(Number);return `${d} ${MOIS[m-1]}`};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function ago(t){const s=(Date.now()-t)/1000;if(s<60)return"à l'instant";if(s<3600)return`il y a ${Math.floor(s/60)} min`;if(s<86400)return`il y a ${Math.floor(s/3600)} h`;if(s<604800)return`il y a ${Math.floor(s/86400)} j`;const d=new Date(t);return`${d.getDate()} ${MOIS[d.getMonth()]}`}
-function left(){const now=new Date(),end=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1).getTime(),s=Math.max(0,Math.floor((end-now)/1000));return[Math.floor(s/3600),Math.floor(s%3600/60),s%60]}
-const leftStr=()=>left().map(pad).join(':');
+
+/* ---------- Connexion au serveur ---------- */
+let TOKEN=null;try{TOKEN=localStorage.getItem('orbi.token')}catch(e){}
+const PREFS=(()=>{try{return JSON.parse(localStorage.getItem('orbi.prefs'))||{}}catch(e){return{}}})();
+PREFS.seen=PREFS.seen||{};PREFS.feed=PREFS.feed||'all';PREFS.theme=PREFS.theme||'auto';
+function savePrefs(){try{const now=Date.now();for(const k in PREFS.seen)if(now-PREFS.seen[k]>2*864e5)delete PREFS.seen[k];localStorage.setItem('orbi.prefs',JSON.stringify(PREFS))}catch(e){}}
+function setToken(t){TOKEN=t;try{t?localStorage.setItem('orbi.token',t):localStorage.removeItem('orbi.token')}catch(e){}}
+let CLOCK=0; // décalage horloge serveur
+async function api(path,opt={}){
+  const o={method:opt.method||(opt.body!==undefined?'POST':'GET'),headers:{}};
+  if(TOKEN)o.headers.Authorization='Bearer '+TOKEN;
+  if(opt.body!==undefined){o.headers['Content-Type']='application/json';o.body=JSON.stringify(opt.body)}
+  let r;try{r=await fetch('/api'+path,o)}catch(e){throw new Error('Pas de connexion au serveur. Vérifie ton réseau.')}
+  let data=null;try{data=await r.json()}catch(e){}
+  if(r.status===401&&!opt.auth){setToken(null);ME=null;showAuth('login')}
+  if(!r.ok)throw new Error((data&&data.error)||('Erreur '+r.status));
+  return data;
+}
+const safe=fn=>Promise.resolve().then(fn).catch(e=>toast(esc(e.message||'Erreur')));
 
 /* ---------- État ---------- */
-function fresh(){
-  const now=Date.now(),r=rng(20261128),posts=[];
-  const authors=USERS.filter(u=>u.posts&&!u.official);
-  for(let i=0;i<32;i++){
-    const u=authors[i%authors.length],k=pick(r,u.k),cap=pick(r,CAPS[k]);
-    const t=now-i*2.7*36e5-Math.floor(r()*36e5);const comments=[];
-    const nC=Math.floor(r()*4);for(let j=0;j<nC;j++){const cu=pick(r,USERS.filter(x=>x.id!==u.id&&!x.official));comments.push({uid:cu.id,text:pick(r,CMT),t:t+(j+1)*9e5})}
-    posts.push({id:'s'+i,uid:u.id,scene:{k,s:Math.floor(r()*1e9)},filter:'none',caption:cap[0],loc:cap[1]||u.loc,t,base:Math.floor(40+r()*r()*6200),comments});
-  }
-  posts.push({id:'o1',uid:'orbi',scene:{k:'abstract',s:777},filter:'none',caption:"Bienvenue sur Orbi 💫 Chaque jour, un thème. Chaque nuit à minuit, la photo la plus votée devient la Une : la première chose que tout le monde voit en ouvrant l'app. Demain, ça peut être toi. #spot #lune",loc:'',t:now-26*36e5,base:12840,comments:[]});
-  posts.sort((a,b)=>b.t-a.t);
-  return{v:1,install:now,me:null,posts,liked:{},saved:{},follows:{lea:1,sofia:1,nael:1,tom:1,chloe:1,orbi:1},seen:{},notifs:[],orbes:0,streak:{last:null,n:0},spot:{},voted:{},feed:'all',theme:'auto',stories:[],followers:0,nUnread:0};
-}
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return fresh()}
-let S=load();
-let saveT=0;
-function save(){clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Stockage de l'appareil plein : supprime quelques photos")}},150)}
-function saveNow(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
-
-const V={tab:'home',sub:null,q:'',qtab:'all',ptab:'grid',draft:null,duel:null,story:null};
-function getU(id){if(id==='me')return{...(S.me||{name:'Moi',handle:'moi',c:COLORS[0]}),id:'me'};return UMAP[id]||{id,name:id,handle:id,c:['#999','#666']}}
-function av(u,s=36){const st=`--s:${s}px;background:linear-gradient(135deg,${u.c[0]},${u.c[1]})`;return u.photo?`<span class="av" style="--s:${s}px"><img src="${u.photo}" alt=""></span>`:`<span class="av" style="${st}">${esc((u.name||'?').trim().charAt(0).toUpperCase())}</span>`}
-const verif=u=>u.v?`<span class="verif" title="Compte vérifié">${I('check')}</span>`:'';
-const myPosts=()=>S.posts.filter(p=>p.uid==='me');
-const postById=id=>S.posts.find(p=>p.id===id);
-
-/* ---------- Engagement simulé ---------- */
-function likesOf(p){let n=p.base||0;if(p.uid==='me'){const dt=Date.now()-p.t;n+=Math.floor(14*(1-Math.exp(-dt/9e4))+(p.pop||1)*240*(1-Math.exp(-dt/(3*36e5))))}return n+(S.liked[p.id]?1:0)}
-function notif(n){S.notifs.unshift({t:Date.now(),un:1,...n});S.notifs=S.notifs.slice(0,80)}
-const MILES=[1,3,10,25,50,100,200,500,1000];
-function tick(quiet){
-  const now=Date.now();let changed=false;
-  for(const p of myPosts()){
-    const n=likesOf(p)-(S.liked[p.id]?1:0);
-    if(n>(p.nl||0)){
-      const crossed=MILES.some(m=>(p.nl||0)<m&&n>=m);
-      const lu=USERS[hash(p.id+n)%(USERS.length-1)];
-      const ex=S.notifs.find(x=>x.type==='like'&&x.pid===p.id);
-      const txt=n>1?`<b>${esc(lu.handle)}</b> et ${fmt(n-1)} autre${n>2?'s':''} ont aimé ta publication.`:`<b>${esc(lu.handle)}</b> a aimé ta publication.`;
-      if(ex){ex.text=txt;ex.uid=lu.id;ex.t=now;if(crossed)ex.un=1;S.notifs.splice(S.notifs.indexOf(ex),1);S.notifs.unshift(ex)}
-      else notif({type:'like',uid:lu.id,pid:p.id,text:txt});
-      p.nl=n;changed=true;
-      document.querySelectorAll(`[data-likes="${p.id}"]`).forEach(e=>e.textContent=fmt(likesOf(p)));
-    }
-    if(p.pending&&p.pending.length){
-      const due=p.pending.filter(c=>c.at<=now);
-      if(due.length){p.pending=p.pending.filter(c=>c.at>now);for(const c of due){p.comments.push({uid:c.uid,text:c.text,t:c.at});notif({type:'comment',uid:c.uid,pid:p.id,text:`<b>${esc(getU(c.uid).handle)}</b> a commenté : « ${esc(c.text)} »`})}changed=true}
-    }
-  }
-  let target=0;for(const p of myPosts())target+=Math.floor((p.pop||1)*9*(1-Math.exp(-(now-p.t)/(4*36e5))));
-  target+=Object.keys(S.spot).length*4;
-  if(target>S.followers){const diff=target-S.followers;const fu=USERS[hash('f'+target)%(USERS.length-1)];notif({type:'follow',uid:fu.id,text:diff>1?`<b>${esc(fu.handle)}</b> et ${diff-1} autre${diff>2?'s':''} se sont abonnés à toi.`:`<b>${esc(fu.handle)}</b> s'est abonné(e) à toi.`});S.followers=target;changed=true}
-  const today=dayKey(),me=S.spot[today];
-  if(me){const rk=rankOf(today);if(rk&&rk<=3&&(!me.best||rk<me.best)){me.best=rk;notif({type:'spot',uid:'orbi',text:`Ta photo est <b>n°${rk}</b> au Spot « ${esc(themeOf(today).n)} ». Si ça tient jusqu'à minuit, elle fait la Une !`});changed=true}}
-  if(changed){save();if(!quiet)updateBadges()}
-}
-
-/* ---------- Le Spot ---------- */
-function entries(day){
-  const r=rng(hash('spot'+day)),th=themeOf(day);
-  const list=USERS.filter(u=>!u.official).map(u=>({id:day+':'+u.id,uid:u.id,scene:{k:pick(r,th.k),s:Math.floor(r()*1e9)},pop:.25+r()*.95}));
-  const m=S.spot[day];if(m){const p=postById(m.pid);if(p)list.push({id:day+':me',uid:'me',post:p,pop:m.pop,t:m.t})}
-  return list;
-}
-function votesOf(e,day){
-  const st=dayStart(day),end=st+864e5,now=Date.now();let prog;
-  if(e.uid==='me'){const span=Math.max(end-e.t,1);prog=clamp((Math.min(now,end)-e.t)/span,0,1)*(.35+.65*span/864e5)}
-  else prog=clamp((now-st)/864e5,0,1);
-  const fast=e.uid==='me'?Math.round(e.pop*70*(1-Math.exp(-(Math.min(now,end)-e.t)/18e4))):0;
-  return Math.round(e.pop*640*(.06+.94*prog))+fast+(hash(e.id)%19)+((S.voted[day]||{})[e.id]||0);
-}
-function board(day){return entries(day).map(e=>({...e,votes:votesOf(e,day)})).sort((a,b)=>b.votes-a.votes)}
-function rankOf(day){const b=board(day),i=b.findIndex(e=>e.uid==='me');return i<0?0:i+1}
-const winner=day=>board(day)[0];
-const eImg=e=>e.post?imgOf(e.post):sceneURL(e.scene.k,e.scene.s);
-const eStyle=e=>e.post?fstyle(e.post):'';
-
-/* ---------- Stories du jour ---------- */
-function storyUsers(){
-  const day=dayKey(),list=[];
-  const mine=S.stories.filter(s=>Date.now()-s.t<864e5);
-  if(mine.length)list.push({uid:'me',items:mine.map(s=>({img:s.img||null,scene:s.scene||null,filter:s.filter,t:s.t,cap:s.cap||''}))});
-  const us=USERS.filter(u=>u.posts&&!u.official).sort((a,b)=>(S.follows[b.id]?1:0)-(S.follows[a.id]?1:0));
-  for(const u of us){const r=rng(hash(day+u.id)),n=1+Math.floor(r()*3),items=[];for(let j=0;j<n;j++)items.push({scene:{k:pick(r,u.k),s:Math.floor(r()*1e9)},t:dayStart(day)+r()*Math.max(1,Date.now()-dayStart(day))});list.push({uid:u.id,items})}
-  return list;
-}
-const seenKey=u=>dayKey()+':'+u;
+let ME=null;
+const V={tab:'home',sub:null,q:'',qtab:'all',ptab:'grid',draft:null,story:null,sug:null,home:null,spot:null};
+const POSTS=new Map();
+const keep=ps=>{(ps||[]).forEach(p=>p&&POSTS.set(p.id,p));return ps||[]};
+const meU=()=>ME?ME.user:{name:'?',handle:'',c:COLORS[0]};
+const isMe=u=>ME&&u&&u.id===ME.user.id;
+function av(u,s=36){u=u||{name:'?',c:['#999','#666']};const st=`--s:${s}px;background:linear-gradient(135deg,${esc(u.c[0])},${esc(u.c[1])})`;return u.photo?`<span class="av" style="--s:${s}px"><img src="${esc(u.photo)}" alt="" loading="lazy"></span>`:`<span class="av" style="${st}">${esc((u.name||'?').trim().charAt(0).toUpperCase())}</span>`}
+const verif=u=>u&&u.v?`<span class="verif" title="Compte vérifié">${I('check')}</span>`:'';
+const uLink=u=>`data-a="user" data-h="${esc(u.handle)}" style="cursor:pointer"`;
+function leftMs(){return ME?Math.max(0,ME.endsAt-(Date.now()+CLOCK)):0}
+function left(){const s=Math.floor(leftMs()/1000);return[Math.floor(s/3600),Math.floor(s%3600/60),s%60]}
+const leftStr=()=>left().map(pad).join(':');
+const loader=()=>`<div class="loading">${logo(44,'spin')}</div>`;
 
 /* ---------- Rendu ---------- */
-function render(){
+let rseq=0;
+async function render(soft){
+  if(!ME)return;
   renderTop();renderTabs();renderSide();renderRail();
-  const v=$('#view');
-  if(V.sub&&V.sub.type==='user')v.innerHTML=vProfile(V.sub.id);
-  else if(V.tab==='home')v.innerHTML=vHome();
-  else if(V.tab==='explore')v.innerHTML=vExplore();
-  else if(V.tab==='create')v.innerHTML=vCreate();
-  else if(V.tab==='spot')v.innerHTML=vSpot();
-  else if(V.tab==='profile')v.innerHTML=vProfile('me');
+  const seq=++rseq,v=$('#view'),y=window.scrollY;
+  if(!soft)v.innerHTML=loader();
+  try{
+    let html;
+    if(V.sub)html=await vProfile(V.sub.h);
+    else if(V.tab==='home')html=await vHome();
+    else if(V.tab==='explore')html=await vExplore();
+    else if(V.tab==='create')html=vCreate();
+    else if(V.tab==='spot')html=await vSpot();
+    else html=await vProfile(ME.user.handle);
+    if(seq!==rseq)return;
+    v.innerHTML=html;if(soft)window.scrollTo(0,y);
+    renderTabs();
+  }catch(e){if(seq!==rseq||!ME)return;v.innerHTML=`<div class="empty">${I('x')}<h4>Oups</h4>${esc(e.message)}<br><button class="btn soft" style="margin-top:14px" data-a="retry">Réessayer</button></div>`}
 }
-function unread(){return S.notifs.filter(n=>n.un).length}
-function updateBadges(){document.querySelectorAll('[data-badge]').forEach(b=>{const n=unread();b.textContent=n>9?'9+':n;b.classList.toggle('hide',!n)});document.querySelectorAll('[data-orbes]').forEach(e=>e.textContent=fmt(S.orbes))}
+function updateBadges(){if(!ME)return;document.querySelectorAll('[data-badge]').forEach(b=>{const n=ME.unread;b.textContent=n>9?'9+':n;b.classList.toggle('hide',!n)});document.querySelectorAll('[data-orbes]').forEach(e=>e.textContent=fmt(ME.orbes))}
 function renderTop(){
   const t=$('#top');
   const bell=`<button class="ibtn" data-a="notifs" aria-label="Notifications">${I('bell')}<span class="badge hide" data-badge></span></button>`;
-  const orb=`<button class="orbes" data-a="orbinfo" aria-label="Mes Orbes"><span class="dot"></span><span data-orbes>${fmt(S.orbes)}</span></button>`;
-  if(V.sub){const u=getU(V.sub.id);t.innerHTML=`<button class="ibtn" data-a="back" aria-label="Retour">${I('back')}</button><div class="title">${esc(u.handle)}${verif(u)}</div>${bell}`}
+  const orb=`<button class="orbes" data-a="orbinfo" aria-label="Mes Orbes"><span class="dot"></span><span data-orbes>${fmt(ME.orbes)}</span></button>`;
+  if(V.sub)t.innerHTML=`<button class="ibtn" data-a="back" aria-label="Retour">${I('back')}</button><div class="title">${esc(V.sub.h)}</div>${bell}`;
   else if(V.tab==='home')t.innerHTML=`<div class="brand">${logo(30)}${WM}</div><div class="spacer"></div>${orb}${bell}`;
-  else{const T={explore:'Explorer',create:'Nouvelle publication',spot:'Le Spot',profile:S.me?S.me.handle:'Profil'}[V.tab];
+  else{const T={explore:'Explorer',create:'Nouvelle publication',spot:'Le Spot',profile:ME.user.handle}[V.tab];
     t.innerHTML=`<div class="title">${esc(T)}</div>${V.tab==='profile'?`<button class="ibtn" data-a="settings" aria-label="Réglages">${I('sliders')}</button>`:orb}${bell}`}
   updateBadges();
 }
 function renderTabs(){
-  const on=t=>!V.sub&&V.tab===t?' on':'';const me=getU('me');
-  const spotDot=!S.spot[dayKey()]?'spotdot':'';
+  const on=t=>!V.sub&&V.tab===t?' on':'';
   $('#tabs').innerHTML=`
   <button class="tab${on('home')}" data-a="tab" data-t="home">${I('home',on('home')?'fill':'')}Accueil</button>
   <button class="tab${on('explore')}" data-a="tab" data-t="explore">${I('search')}Explorer</button>
   <button class="tab create${on('create')}" data-a="tab" data-t="create" aria-label="Publier"><span class="plusb">${I('plus')}</span></button>
-  <button class="tab${on('spot')}" data-a="tab" data-t="spot"><span class="${spotDot}">${I('trophy')}</span>Le Spot</button>
-  <button class="tab${on('profile')}" data-a="tab" data-t="profile"><span class="me-av">${av(me,23)}</span>Profil</button>`;
+  <button class="tab${on('spot')}" data-a="tab" data-t="spot"><span class="${ME.joined?'':'spotdot'}">${I('trophy')}</span>Le Spot</button>
+  <button class="tab${on('profile')}" data-a="tab" data-t="profile"><span class="me-av">${av(meU(),23)}</span>Profil</button>`;
 }
 function renderSide(){
   const on=t=>!V.sub&&V.tab===t?' on':'';
@@ -765,413 +672,469 @@ function renderSide(){
   <button class="nav${on('home')}" data-a="tab" data-t="home">${I('home')}Accueil</button>
   <button class="nav${on('explore')}" data-a="tab" data-t="explore">${I('search')}Explorer</button>
   <button class="nav${on('spot')}" data-a="tab" data-t="spot">${I('trophy')}Le Spot</button>
-  <button class="nav" data-a="notifs" style="position:relative">${I('bell')}Notifications<span class="badge hide" data-badge style="position:static;margin-left:auto"></span></button>
+  <button class="nav" data-a="notifs">${I('bell')}Notifications<span class="badge hide" data-badge style="position:static;margin-left:auto"></span></button>
   <button class="nav${on('create')}" data-a="tab" data-t="create"><span class="navcreate">${I('plus')}</span>Créer</button>
-  <button class="nav${on('profile')}" data-a="tab" data-t="profile">${av(getU('me'),26)}Profil</button>
+  <button class="nav${on('profile')}" data-a="tab" data-t="profile">${av(meU(),26)}Profil</button>
   <div class="spacer"></div>
   <button class="nav" data-a="settings">${I('sliders')}Réglages</button>`;
 }
-function renderRail(){
+let sugAt=0;
+async function renderRail(){
   if(!matchMedia('(min-width:1320px)').matches){$('#rail').innerHTML='';return}
-  const day=dayKey(),th=themeOf(day),sug=USERS.filter(u=>!S.follows[u.id]&&!u.official).slice(0,5);
-  $('#rail').innerHTML=`<div class="spot-hero" style="margin:0 0 20px"><div class="k">${I('trophy','sm')} Le Spot du jour</div><h2 style="font-size:30px">${esc(th.n)}</h2><p>Fin dans <span class="cd" data-cd>${leftStr()}</span></p><button class="btn white" data-a="tab" data-t="spot">${S.spot[day]?'Voir le classement':'Participer'}</button></div>
-  <div class="sec" style="padding:0 4px 8px"><h3 style="font-size:16px">Suggestions pour toi</h3></div>
-  ${sug.map(u=>`<div class="row" style="padding:8px 4px"><span data-a="user" data-id="${u.id}" style="cursor:pointer">${av(u,40)}</span><div class="tx" data-a="user" data-id="${u.id}" style="cursor:pointer"><b>${esc(u.handle)}</b>${verif(u)}<small>${esc(u.name)}</small></div><button class="btn blue" style="height:32px;padding:0 14px" data-a="follow" data-id="${u.id}">Suivre</button></div>`).join('')}
+  if(!V.sug||Date.now()-sugAt>6e4){sugAt=Date.now();try{V.sug=(await api('/suggestions')).users}catch(e){V.sug=V.sug||[]}}
+  const th=ME.theme;
+  $('#rail').innerHTML=`<div class="spot-hero" style="margin:0 0 20px"><div class="k">${I('trophy','sm')} Le Spot du jour</div><h2 style="font-size:30px">${esc(th.n)}</h2><p>Fin dans <span class="cd" data-cd>${leftStr()}</span></p><button class="btn white" data-a="tab" data-t="spot">${ME.joined?'Voir le classement':'Participer'}</button></div>
+  ${V.sug.length?`<div class="sec" style="padding:0 4px 8px"><h3 style="font-size:16px">Suggestions pour toi</h3></div>`:''}
+  ${V.sug.map(u=>`<div class="row" style="padding:8px 4px"><span ${uLink(u)}>${av(u,40)}</span><div class="tx" ${uLink(u)}><b>${esc(u.handle)}</b>${verif(u)}<small>${esc(u.name)}</small></div><button class="btn blue" style="height:32px;padding:0 14px" data-a="follow" data-h="${esc(u.handle)}" data-f="1">Suivre</button></div>`).join('')}
   <p class="muted" style="font-size:12px;padding:16px 4px">© 2026 Orbi · Sans pub · Fil chronologique</p>`;
 }
 
 /* --- Accueil --- */
-function vHome(){
-  const y=shiftDay(dayKey(),-1),w=winner(y),wu=getU(w.uid),th=themeOf(y),today=dayKey(),tt=themeOf(today),joined=S.spot[today];
-  const isMe=w.uid==='me';
-  const une=`<section class="une" data-a="${w.post?'open':'tab'}" data-id="${w.post?w.post.id:''}" data-t="spot" style="cursor:pointer">
-    <img src="${eImg(w)}"${eStyle(w)} alt="Photo à la Une">
-    <div class="une-top"><span class="chip-une">${I('crown')} La Une du jour</span></div>
-    <div class="une-bot">
-      <h2>${isMe?'Ta photo fait la Une ! 🎉':`« ${esc(th.n)} »`}</h2>
-      <div class="by">${av(wu,24)}<span><b>${esc(wu.handle)}</b> · ${fmt(w.votes)} votes · gagnant·e d'hier</span></div>
-      <div class="une-cta"><div class="t"><b>Aujourd'hui : « ${esc(tt.n)} »</b>Fin dans <span class="cd" data-cd>${leftStr()}</span> · ${fmt(board(today).length)} participants</div>
-      <button class="btn white" data-a="${joined?'tab':'join'}" data-t="spot">${joined?'Mon classement':'Participer'}</button></div>
-    </div></section>`;
-  const su=storyUsers();
-  const meU=getU('me'),hasMine=su[0]&&su[0].uid==='me';
-  let st=`<div class="stories">`;
-  st+=`<button class="st" data-a="${hasMine?'story':'newstory'}" data-i="0"><span style="position:relative"><span class="ringwrap${hasMine&&!S.seen[seenKey('me')]?'':' seen'}"><span class="inner">${av(meU,60)}</span></span>${hasMine?'':`<span class="add">${I('plus')}</span>`}</span><span>Ta story</span></button>`;
-  su.forEach((s,i)=>{if(s.uid==='me')return;const u=getU(s.uid);st+=`<button class="st" data-a="story" data-i="${i}"><span class="ringwrap${S.seen[seenKey(s.uid)]?' seen':''}"><span class="inner">${av(u,60)}</span></span><span>${esc(u.handle)}</span></button>`});
+function uneHTML(une,today){
+  const tt=today.theme,joined=today.joined;
+  const cta=`<div class="une-cta"><div class="t"><b>Aujourd'hui : « ${esc(tt.n)} »</b>Fin dans <span class="cd" data-cd>${leftStr()}</span> · ${fmt(today.count)} participant${today.count>1?'s':''}</div>
+    <button class="btn white" data-a="${joined?'tab':'join'}" data-t="spot">${joined?'Mon classement':'Participer'}</button></div>`;
+  if(!une)return `<section class="une" data-a="tab" data-t="spot" style="cursor:pointer"><img src="${sceneURL('abstract',hash(ME.day))}" alt="">
+    <div class="une-top"><span class="chip-une">${I('crown')} La Une</span></div>
+    <div class="une-bot"><h2>La première Une t'attend</h2><div class="by"><span>Publie au Spot du jour : à minuit, la photo la plus votée s'affiche ici, chez tout le monde.</span></div>${cta}</div></section>`;
+  const mine=isMe(une.user);
+  return `<section class="une" ${une.post?`data-a="open" data-id="${une.post}"`:`data-a="tab" data-t="spot"`} style="cursor:pointer">
+    <img src="${imgOf(une)}"${fstyle(une)} alt="Photo à la Une">
+    <div class="une-top"><span class="chip-une">${I('crown')} La Une · ${dayLabel(une.day)}</span></div>
+    <div class="une-bot"><h2>${mine?'Ta photo fait la Une ! 🎉':`« ${esc(une.theme)} »`}</h2>
+    <div class="by">${av(une.user,24)}<span><b>${esc(une.user.handle)}</b> · ${fmt(une.votes)} vote${une.votes>1?'s':''} · n°1 sur ${fmt(une.n)}</span></div>${cta}</div></section>`;
+}
+async function vHome(){
+  const d=await api('/home?mode='+encodeURIComponent(PREFS.feed));
+  V.home=d;keep(d.posts);ME.joined=d.today.joined;
+  const mineIdx=d.stories.findIndex(g=>isMe(g.user));
+  let st=`<div class="stories"><button class="st" data-a="${mineIdx>=0?'story':'newstory'}" data-i="${mineIdx}"><span style="position:relative"><span class="ringwrap${mineIdx>=0&&!seenGroup(d.stories[mineIdx])?'':' seen'}"><span class="inner">${av(meU(),60)}</span></span>${mineIdx>=0?'':`<span class="add">${I('plus')}</span>`}</span><span>Ta story</span></button>`;
+  d.stories.forEach((g,i)=>{if(i===mineIdx)return;st+=`<button class="st" data-a="story" data-i="${i}"><span class="ringwrap${seenGroup(g)?' seen':''}"><span class="inner">${av(g.user,60)}</span></span><span>${esc(g.user.handle)}</span></button>`});
   st+='</div>';
   const search=`<form class="gs home-search" data-form="search"><span>${I('search')}</span><input type="search" name="q" placeholder="Rechercher sur Orbi" autocomplete="off" enterkeyhint="search"><button type="button" class="mic" data-a="mic" aria-label="Recherche vocale">${I('mic')}</button></form>`;
-  const seg=`<div class="seg"><button class="${S.feed==='all'?'on':''}" data-a="feed" data-f="all">Pour toi</button><button class="${S.feed==='follow'?'on':''}" data-a="feed" data-f="follow">Abonnements</button><button class="${S.feed==='spot'?'on':''}" data-a="feed" data-f="spot">Spot</button></div>`;
-  let list=S.posts;
-  if(S.feed==='follow')list=list.filter(p=>p.uid==='me'||S.follows[p.uid]);
-  if(S.feed==='spot')list=list.filter(p=>p.spot||/#spot\b/i.test(p.caption));
-  const feed=list.length?list.slice(0,40).map(postCard).join(''):`<div class="empty">${I('users')}<h4>Rien pour l'instant</h4>Suis plus de monde ou publie ta première photo.</div>`;
-  return une+st+search+seg+feed+`<div class="empty" style="padding:30px">${I('check')}Tu es à jour. Pas d'algorithme, pas de fin infinie.</div>`;
+  const seg=`<div class="seg">${[['all','Pour toi'],['follow','Abonnements'],['spot','Spot']].map(([k,l])=>`<button class="${PREFS.feed===k?'on':''}" data-a="feed" data-f="${k}">${l}</button>`).join('')}</div>`;
+  const feed=d.posts.length?`<div id="feed">${d.posts.map(postCard).join('')}</div>${moreBtn(d.posts)}`
+    :`<div class="empty">${I('camera')}<h4>${PREFS.feed==='follow'?'Personne ici pour l\'instant':'Le fil est tout neuf'}</h4>${PREFS.feed==='follow'?'Suis des comptes depuis Explorer.':'Sois parmi les premiers à publier.'}<br><button class="btn grad" style="margin-top:14px" data-a="tab" data-t="create">Publier une photo</button></div>`;
+  return uneHTML(d.une,d.today)+st+search+seg+feed;
 }
+const moreBtn=ps=>ps.length>=20?`<div style="padding:10px 12px 24px;text-align:center"><button class="btn soft" data-a="morefeed" data-b="${ps[ps.length-1].t}">Voir plus</button></div>`:`<div class="empty" style="padding:30px">${I('check')}Tu es à jour. Pas d'algorithme, pas de fil infini.</div>`;
+const seenGroup=g=>g.items.every(it=>PREFS.seen[it.id]);
 function capHTML(t){return esc(t).replace(/(^|\s)#([\p{L}\p{N}_]+)/gu,(m,s,tg)=>`${s}<span class="tag" data-a="tag" data-q="#${tg}">#${tg}</span>`)}
 function postCard(p){
-  const u=getU(p.uid),liked=S.liked[p.id],saved=S.saved[p.id],nc=p.comments.length;
-  const last=p.comments[p.comments.length-1];
+  const u=p.user;
   return `<article class="post" data-pid="${p.id}">
-  <div class="ph"><span data-a="user" data-id="${p.uid}" style="cursor:pointer">${av(u,36)}</span><div class="who" data-a="user" data-id="${p.uid}" style="cursor:pointer"><b>${esc(u.handle)}</b>${verif(u)}${p.spot?`<span class="spot-tag">${I('trophy')}Spot</span>`:''}<small>${esc(p.loc||u.name)}</small></div><button class="ibtn" data-a="more" data-id="${p.id}" aria-label="Options">${I('more','fill')}</button></div>
+  <div class="ph"><span ${uLink(u)}>${av(u,36)}</span><div class="who" ${uLink(u)}><b>${esc(u.handle)}</b>${verif(u)}${p.spot?`<span class="spot-tag">${I('trophy')}Spot</span>`:''}<small>${esc(p.loc||u.name)}</small></div><button class="ibtn" data-a="more" data-id="${p.id}" aria-label="Options">${I('more','fill')}</button></div>
   <div class="media" data-dbl="${p.id}"><img src="${imgOf(p)}"${fstyle(p)} alt="" loading="lazy"></div>
-  <div class="pa"><button class="ibtn ${liked?'liked':''}" data-a="like" data-id="${p.id}" aria-label="J'aime">${I('heart')}</button><button class="ibtn" data-a="comments" data-id="${p.id}" aria-label="Commenter">${I('comment')}</button><button class="ibtn" data-a="share" data-id="${p.id}" aria-label="Partager">${I('send')}</button><div class="spacer"></div><button class="ibtn ${saved?'saved':''}" data-a="save" data-id="${p.id}" aria-label="Enregistrer">${I('bookmark')}</button></div>
-  <div class="pb"><div class="likes"><span data-likes="${p.id}">${fmt(likesOf(p))}</span> J'aime</div>
-  ${p.caption?`<div class="cap"><b data-a="user" data-id="${p.uid}" style="cursor:pointer">${esc(u.handle)}</b>${capHTML(p.caption)}</div>`:''}
-  ${nc>1?`<button class="more" data-a="comments" data-id="${p.id}">Voir les ${nc} commentaires</button>`:''}
-  ${last?`<div class="c1"><b>${esc(getU(last.uid).handle)}</b> ${esc(last.text)}</div>`:''}
+  <div class="pa"><button class="ibtn ${p.liked?'liked':''}" data-a="like" data-id="${p.id}" aria-label="J'aime">${I('heart')}</button><button class="ibtn" data-a="comments" data-id="${p.id}" aria-label="Commenter">${I('comment')}</button><button class="ibtn" data-a="share" data-id="${p.id}" aria-label="Partager">${I('send')}</button><div class="spacer"></div><button class="ibtn ${p.saved?'saved':''}" data-a="save" data-id="${p.id}" aria-label="Enregistrer">${I('bookmark')}</button></div>
+  <div class="pb"><div class="likes"><span data-likes="${p.id}">${fmt(p.likes)}</span> J'aime</div>
+  ${p.caption?`<div class="cap"><b ${uLink(u)}>${esc(u.handle)}</b>${capHTML(p.caption)}</div>`:''}
+  ${p.ncom>1?`<button class="more" data-a="comments" data-id="${p.id}">Voir les ${p.ncom} commentaires</button>`:''}
+  ${p.last?`<div class="c1"><b>${esc(p.last.handle)}</b> ${esc(p.last.text)}</div>`:''}
   <time>${ago(p.t)}</time></div></article>`;
 }
 
 /* --- Explorer --- */
-function allTags(){const m={};for(const p of S.posts)for(const t of (p.caption.match(/#[\p{L}\p{N}_]+/gu)||[])){const k=t.toLowerCase();m[k]=(m[k]||0)+1+likesOf(p)/2000}return Object.entries(m).sort((a,b)=>b[1]-a[1]).map(x=>x[0])}
-const norm=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
-function vExplore(){
+const gridHTML=(ps,big)=>`<div class="grid">${ps.map((p,i)=>`<div class="g${big&&i%10===0?' big':''}" data-a="open" data-id="${p.id}"><img src="${imgOf(p)}"${fstyle(p)} alt="" loading="lazy">${p.spot?`<span class="gi">${I('trophy')}</span>`:''}</div>`).join('')}</div>`;
+async function vExplore(){
   const q=V.q.trim();
   const box=`<form class="gs" data-form="search"><span>${I('search')}</span><input type="search" name="q" value="${esc(q)}" placeholder="Photos, personnes, #tags…" autocomplete="off" enterkeyhint="search"><button type="button" class="mic" data-a="mic" aria-label="Recherche vocale">${I('mic')}</button></form>`;
-  const tags=allTags().slice(0,12);
   if(!q){
-    const pool=[...S.posts].sort((a,b)=>likesOf(b)-likesOf(a));
+    const d=await api('/explore');keep(d.posts);V.explore=d.posts;
     return `<div class="ex-hero">${WM}${box}<div class="ex-btns"><button class="btn" data-a="dosearch">Recherche Orbi</button><button class="btn" data-a="lucky">J'ai de la chance</button></div></div>
-    <div class="chips"><span class="chip on">${I('trend')}Tendances</span>${tags.map(t=>`<button class="chip" data-a="tag" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-    <div class="grid">${pool.map((p,i)=>`<div class="g${i%10===0?' big':''}" data-a="open" data-id="${p.id}"><img src="${imgOf(p)}"${fstyle(p)} alt="" loading="lazy">${p.spot?`<span class="gi">${I('trophy')}</span>`:''}</div>`).join('')}</div>`;
+    <div class="chips"><span class="chip on">${I('trend')}Tendances</span>${d.tags.map(t=>`<button class="chip" data-a="tag" data-q="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    ${d.posts.length?gridHTML(d.posts,true):`<div class="empty">${I('image')}<h4>Rien à explorer pour l'instant</h4>Les photos publiées ces 30 derniers jours apparaîtront ici.</div>`}`;
   }
-  const t0=performance.now(),nq=norm(q.replace(/^[#@]/,''));
-  const people=USERS.concat(S.me?[getU('me')]:[]).filter(u=>norm(u.name+' '+u.handle+' '+(u.bio||'')).includes(nq));
-  const tg=tags.concat(allTags()).filter((t,i,a)=>a.indexOf(t)===i&&norm(t).includes(nq)).slice(0,8);
-  const posts=S.posts.filter(p=>norm(p.caption+' '+(p.loc||'')+' '+getU(p.uid).handle).includes(nq)).sort((a,b)=>likesOf(b)-likesOf(a));
-  const total=people.length+tg.length+posts.length,dt=((performance.now()-t0)/1000+.01).toFixed(2).replace('.',',');
-  const T=V.qtab;
+  const t0=performance.now(),d=await api('/search?q='+encodeURIComponent(q)),dt=((performance.now()-t0)/1000).toFixed(2).replace('.',',');
+  keep(d.posts);
+  const total=d.people.length+d.tags.length+d.posts.length,T=V.qtab;
   const qt=`<div class="qtabs">${[['all','Tout'],['photos','Photos'],['people','Personnes'],['tags','Tags']].map(([k,l])=>`<button class="${T===k?'on':''}" data-a="qtab" data-q="${k}">${l}</button>`).join('')}</div>`;
   let out=`<div class="sr-head">${box}</div>${qt}<div class="stat">Environ ${fmt(total)} résultat${total>1?'s':''} (${dt} secondes)</div>`;
   if(!total)return out+`<div class="empty">${I('search')}<h4>Aucun résultat pour « ${esc(q)} »</h4>Essaie un autre mot, ou un #tag des tendances.</div>`;
-  if(T==='all'||T==='people')out+=people.slice(0,T==='all'?3:50).map(u=>`<div class="res" data-a="user" data-id="${u.id}">${av(u,48)}<div class="rt"><div class="u">orbi.app › ${esc(u.handle)}</div><div class="l">${esc(u.name)}${verif(u)}</div><div class="d">${esc((u.bio||'').replace(/\n/g,' · '))}</div></div></div>`).join('');
-  if(T==='all'||T==='tags')out+=tg.slice(0,T==='all'?3:50).map(t=>{const n=S.posts.filter(p=>p.caption.toLowerCase().includes(t)).length;return`<div class="res" data-a="tag" data-q="${esc(t)}"><span class="tagbox">#</span><div class="rt"><div class="l">${esc(t)}</div><div class="d">${n} publication${n>1?'s':''}</div></div></div>`}).join('');
-  if(T==='all')out+=posts.slice(0,4).map(p=>{const u=getU(p.uid);return`<div class="res" data-a="open" data-id="${p.id}"><div class="rt"><div class="u">${esc(u.handle)} · ${ago(p.t)}</div><div class="l">${esc(p.loc||'Publication')}</div><div class="d">${esc(p.caption)}</div></div><div class="th"><img src="${imgOf(p)}"${fstyle(p)} alt="" loading="lazy"></div></div>`}).join('');
-  if(T==='all'&&posts.length>4)out+=`<div class="sec" style="padding-top:14px"><h3>Photos</h3><button data-a="qtab" data-q="photos">Tout voir</button></div>`;
-  if(T==='photos'||(T==='all'&&posts.length>4))out+=`<div class="grid">${posts.slice(T==='all'?4:0).map(p=>`<div class="g" data-a="open" data-id="${p.id}"><img src="${imgOf(p)}"${fstyle(p)} alt="" loading="lazy"></div>`).join('')}</div>`;
+  if(T==='all'||T==='people')out+=d.people.slice(0,T==='all'?3:50).map(u=>`<div class="res" ${uLink(u)}>${av(u,48)}<div class="rt"><div class="u">orbi › ${esc(u.handle)}</div><div class="l">${esc(u.name)}${verif(u)}</div></div></div>`).join('');
+  if(T==='all'||T==='tags')out+=d.tags.slice(0,T==='all'?3:50).map(t=>`<div class="res" data-a="tag" data-q="${esc(t.tag)}"><span class="tagbox">#</span><div class="rt"><div class="l">${esc(t.tag)}</div><div class="d">${t.n} publication${t.n>1?'s':''}</div></div></div>`).join('');
+  if(T==='all')out+=d.posts.slice(0,4).map(p=>`<div class="res" data-a="open" data-id="${p.id}"><div class="rt"><div class="u">${esc(p.user.handle)} · ${ago(p.t)}</div><div class="l">${esc(p.loc||'Publication')}</div><div class="d">${esc(p.caption)}</div></div><div class="th"><img src="${imgOf(p)}"${fstyle(p)} alt="" loading="lazy"></div></div>`).join('');
+  if(T==='all'&&d.posts.length>4)out+=`<div class="sec" style="padding-top:14px"><h3>Photos</h3><button data-a="qtab" data-q="photos">Tout voir</button></div>`;
+  if(T==='photos'||(T==='all'&&d.posts.length>4))out+=gridHTML(d.posts.slice(T==='all'?4:0));
   return out;
 }
 
 /* --- Créer --- */
 function vCreate(){
-  const d=V.draft,today=dayKey(),th=themeOf(today);
+  const d=V.draft,th=ME.theme;
   if(!d)return `<div class="cr"><div class="pick"><div class="bigic">${I('camera')}</div><h3>Partage un moment</h3><p>Thème du Spot aujourd'hui : <b>« ${esc(th.n)} »</b>. La photo la plus votée à minuit fait la Une de demain.</p>
   <div class="opts"><button class="btn grad block" data-a="pickfile">${I('image')}Choisir une photo</button><button class="btn soft block" data-a="pickcam">${I('camera')}Prendre une photo</button><button class="btn soft block" data-a="genart">${I('sparkle')}Créer une œuvre générative</button></div></div></div>`;
-  const src=d.img||sceneURL(d.scene.k,d.scene.s),joined=!!S.spot[today];
+  const src=d.img||sceneURL(d.scene.k,d.scene.s),joined=ME.joined;
   return `<div class="cr"><div class="prev"><img src="${src}" style="filter:${FMAP[d.filter]||'none'}" alt="Aperçu">
   <button class="x" data-a="discard" aria-label="Annuler">${I('x')}</button>${d.scene?`<button class="dice" data-a="reroll">${I('dice','sm')}Relancer</button>`:''}</div>
   <div class="filters">${FILTERS.map(f=>`<button class="${d.filter===f[0]?'on':''}" data-a="filter" data-f="${f[0]}"><img src="${src}" style="filter:${f[2]||'none'}" alt="">${f[1]}</button>`).join('')}</div>
-  <label class="field"><span>Légende</span><textarea class="inp" rows="3" data-d="caption" placeholder="Écris une légende… ajoute des #tags">${esc(d.caption||'')}</textarea></label>
-  <label class="field"><span>Lieu</span><input class="inp" data-d="loc" value="${esc(d.loc||'')}" placeholder="Ajouter un lieu"></label>
+  <label class="field"><span>Légende</span><textarea class="inp" rows="3" data-d="caption" maxlength="2200" placeholder="Écris une légende… ajoute des #tags">${esc(d.caption||'')}</textarea></label>
+  <label class="field"><span>Lieu</span><input class="inp" data-d="loc" maxlength="60" value="${esc(d.loc||'')}" placeholder="Ajouter un lieu"></label>
   <div class="sw" data-a="tgspot"><span class="ico" style="background:var(--brand)">${I('trophy')}</span><span class="t"><b>Participer au Spot du jour</b><small>${joined?'Tu as déjà une photo en lice aujourd\'hui':`Thème « ${esc(th.n)} » · +25 Orbes`}</small></span><span class="tg ${d.spot&&!joined?'on':''}"></span></div>
   <div class="sw" data-a="tgstory"><span class="ico" style="background:linear-gradient(135deg,#F0386B,#FFB400)">${I('clock')}</span><span class="t"><b>Ajouter aussi à ma story</b><small>Visible 24 h</small></span><span class="tg ${d.story?'on':''}"></span></div>
   <button class="btn grad block" style="margin-top:18px" data-a="publish">Publier</button></div>`;
 }
 
 /* --- Spot --- */
-function vSpot(){
-  const day=dayKey(),th=themeOf(day),b=board(day),me=b.find(e=>e.uid==='me'),rk=me?b.indexOf(me)+1:0,[h,m,s]=left();
-  let hero=`<section class="spot-hero"><div class="k">${I('trophy','sm')} Le Spot · ${dayLabel(day)}</div><h2>${esc(th.n)}</h2><p>${esc(th.d)}</p>
+async function vSpot(){
+  const d=await api('/spot');V.spot=d;ME.endsAt=d.endsAt;ME.joined=!!d.mine;
+  d.board.forEach(e=>keep([e.post]));
+  const th=d.theme,[h,m,s]=left(),n=d.board.length,me=d.mine;
+  const hero=`<section class="spot-hero"><div class="k">${I('trophy','sm')} Le Spot · ${dayLabel(d.day)}</div><h2>${esc(th.n)}</h2><p>${esc(th.d)}</p>
   <div class="timer"><div><b data-cdh>${pad(h)}</b><small>heures</small></div><div><b data-cdm>${pad(m)}</b><small>min</small></div><div><b data-cds>${pad(s)}</b><small>sec</small></div></div>
-  <div class="spot-row">${me?`<div class="mine" data-a="open" data-id="${me.post.id}" style="cursor:pointer"><img src="${eImg(me)}"${eStyle(me)} alt=""><div><b>n°${rk}</b> sur ${b.length}<br><small>${fmt(me.votes)} votes</small></div></div><button class="btn white" data-a="share" data-id="${me.post.id}">${I('share','sm')}Demander des votes</button>`:`<button class="btn white" data-a="join">${I('camera','sm')}Participer</button><span style="font-size:13px;opacity:.9">${b.length} photos en lice</span>`}</div></section>`;
+  <div class="spot-row">${me?`<div class="mine" data-a="open" data-id="${me.post.id}" style="cursor:pointer"><img src="${imgOf(me.post)}"${fstyle(me.post)} alt=""><div><b>n°${me.rank}</b> sur ${n}<br><small>${fmt(me.votes)} vote${me.votes>1?'s':''}</small></div></div><button class="btn white" data-a="share" data-id="${me.post.id}">${I('share','sm')}Demander des votes</button>`:`<button class="btn white" data-a="join">${I('camera','sm')}Participer</button><span style="font-size:13px;opacity:.9">${n} photo${n>1?'s':''} en lice</span>`}</div></section>`;
   const how=`<div class="how"><div><span class="n">1</span><b>Publie</b>Une photo sur le thème du jour.</div><div><span class="n">2</span><b>Vote</b>Départage les duels, gagne des Orbes.</div><div><span class="n">3</span><b>Fais la Une</b>À minuit, la n°1 s'affiche chez tout le monde.</div></div>`;
-  const duel=`<div class="sec"><h3>Duel</h3><span class="muted" style="font-size:13px">Laquelle est la meilleure ?</span></div><div id="duel">${duelHTML()}</div>`;
-  const max=b[0].votes||1;
-  const rows=b.slice(0,10);if(me&&rk>10)rows.push(me);
-  const lb=`<div class="sec"><h3>Classement en direct</h3><span class="muted" style="font-size:13px">${I('bolt','sm').replace('class="ic','style="display:inline;vertical-align:-3px;color:var(--amber)" class="ic')} live</span></div><div class="board">${rows.map(e=>{const u=getU(e.uid),r=b.indexOf(e)+1;return`<div class="lb${e.uid==='me'?' me':''}" data-a="${e.post?'open':'user'}" data-id="${e.post?e.post.id:e.uid}"><span class="rk r${r}">${r}</span><img src="${eImg(e)}"${eStyle(e)} alt="" loading="lazy"><div class="nm"><b>${esc(u.handle)}${e.uid==='me'?' (toi)':''}</b><div class="bar"><i style="width:${Math.round(e.votes/max*100)}%"></i></div></div><div class="vt">${fmt(e.votes)}<small>votes</small></div></div>`}).join('')}</div>`;
-  let fame=`<div class="sec"><h3>Les Unes précédentes</h3></div><div class="fame">`;
-  for(let i=1;i<=7;i++){const d=shiftDay(day,-i),w=winner(d),u=getU(w.uid);fame+=`<div class="f" data-a="${w.post?'open':'user'}" data-id="${w.post?w.post.id:w.uid}"><div class="im"><img src="${eImg(w)}"${eStyle(w)} alt="" loading="lazy"><span>${dayLabel(d)}</span></div><b>${esc(themeOf(d).n)}</b><small>${esc(u.handle)} · ${fmt(w.votes)} votes</small></div>`}
-  fame+='</div>';
+  const duel=`<div class="sec"><h3>Duel</h3><span class="muted" style="font-size:13px">Laquelle est la meilleure ?</span></div><div id="duel">${duelHTML(d.duel,d.voted)}</div>`;
+  let lb;
+  if(!n)lb=`<div class="sec"><h3>Classement en direct</h3></div><div class="empty" style="padding:30px 24px">${I('trophy')}<h4>Aucune photo en lice</h4>Sois la première personne à participer aujourd'hui.</div>`;
+  else{const max=d.board[0].votes||1,rows=d.board.slice(0,10);if(me&&me.rank>10)rows.push(d.board[me.rank-1]);
+    lb=`<div class="sec"><h3>Classement en direct</h3><span class="muted" style="font-size:13px">${n} participant${n>1?'s':''}</span></div><div class="board">${rows.map(e=>{const u=e.post.user,r=d.board.indexOf(e)+1;return`<div class="lb${isMe(u)?' me':''}" data-a="open" data-id="${e.post.id}"><span class="rk r${r}">${r}</span><img src="${imgOf(e.post)}"${fstyle(e.post)} alt="" loading="lazy"><div class="nm"><b>${esc(u.handle)}${isMe(u)?' (toi)':''}</b><div class="bar"><i style="width:${Math.round(e.votes/max*100)}%"></i></div></div><div class="vt">${fmt(e.votes)}<small>vote${e.votes>1?'s':''}</small></div></div>`}).join('')}</div>`}
+  const fame=d.fame.length?`<div class="sec"><h3>Les Unes précédentes</h3></div><div class="fame">${d.fame.map(w=>`<div class="f" ${w.post?`data-a="open" data-id="${w.post}"`:''}><div class="im"><img src="${imgOf(w)}"${fstyle(w)} alt="" loading="lazy"><span>${dayLabel(w.day)}</span></div><b>${esc(w.theme)}</b><small>${esc(w.user.handle)} · ${fmt(w.votes)} vote${w.votes>1?'s':''}</small></div>`).join('')}</div>`:'';
   return hero+how+duel+lb+fame;
 }
-function duelHTML(){
-  const day=dayKey(),es=entries(day).filter(e=>e.uid!=='me');
-  if(!V.duel||!V.duel.every(id=>es.find(e=>e.id===id))){const r=Math.random,a=Math.floor(r()*es.length);let b=Math.floor(r()*(es.length-1));if(b>=a)b++;V.duel=[es[a].id,es[b].id]}
-  const [A,B]=V.duel.map(id=>es.find(e=>e.id===id));const n=Object.values(S.voted[day]||{}).reduce((x,y)=>x+y,0);
-  return `<div class="duel">${[A,B].map(e=>{const u=getU(e.uid);return`<button data-a="vote" data-id="${e.id}"><img src="${eImg(e)}" alt=""><span class="who">${av(u,22)}${esc(u.handle)}</span></button>`}).join('')}</div><div class="duel-info">${n?`Tu as voté ${n} fois aujourd'hui${n<30?' · +1 Orbe par vote':' · plafond d\'Orbes atteint'}`:'Touche ta préférée · +1 Orbe par vote'}</div>`;
+function duelHTML(duel,voted){
+  if(!duel)return `<div class="empty" style="padding:24px">${I('users')}<h4>${V.spot&&V.spot.board.length>1?'Tu as voté pour toutes les photos':'Pas encore de duel'}</h4>${V.spot&&V.spot.board.length>1?'Reviens plus tard, de nouvelles photos arrivent.':'Il faut au moins deux photos d\'autres membres. Invite tes amis !'}<br><button class="btn soft" style="margin-top:12px" data-a="invite">${I('share','sm')}Inviter des amis</button></div>`;
+  return `<div class="duel">${duel.map(p=>`<button data-a="vote" data-id="${p.id}"><img src="${imgOf(p)}"${fstyle(p)} alt=""><span class="who">${av(p.user,22)}${esc(p.user.handle)}</span></button>`).join('')}</div><div class="duel-info">${voted?`Tu as voté ${voted} fois aujourd'hui${voted<30?' · +1 Orbe par vote':' · plafond d\'Orbes atteint'}`:'Touche ta préférée · +1 Orbe par vote'}</div>`;
 }
 
 /* --- Profil --- */
-function vProfile(id){
-  const u=getU(id),isMe=id==='me';
-  const posts=S.posts.filter(p=>p.uid===id);
-  const followers=isMe?S.followers:(4200+hash(id)%38000)+(S.follows[id]?1:0);
-  const following=isMe?Object.keys(S.follows).length:120+hash(id+'f')%700;
-  const hasStory=storyUsers().findIndex(s=>s.uid===id);
-  const avh=`<span ${hasStory>=0?`data-a="story" data-i="${hasStory}" style="cursor:pointer"`:''} class="ringwrap${hasStory<0||S.seen[seenKey(id)]?' seen':''}"><span class="inner">${av(u,84)}</span></span>`;
-  let wins=0;if(isMe)for(const d of Object.keys(S.spot))if(d<dayKey()&&winner(d).uid==='me')wins++;
-  const acts=isMe?`<button class="btn soft" data-a="editprofile">Modifier le profil</button><button class="btn soft" data-a="shareprofile">Partager</button>`
-   :`<button class="btn ${S.follows[id]?'soft':'blue'}" data-a="follow" data-id="${id}">${S.follows[id]?'Abonné·e':'Suivre'}</button><button class="btn soft" data-a="shareprofile" data-id="${id}">Partager</button>`;
-  const badges=isMe?`<div class="badges"><div class="bdg"><span class="bi" style="background:linear-gradient(135deg,#ff9f43,#ee5253)">${I('flame')}</span><div><b>${S.streak.n} j</b>de série</div></div><div class="bdg"><span class="bi" style="background:var(--brand)">${I('sparkle')}</span><div><b data-orbes>${fmt(S.orbes)}</b>Orbes</div></div><div class="bdg"><span class="bi" style="background:linear-gradient(135deg,#FFB400,#e58e26)">${I('crown')}</span><div><b>${wins}</b>Une${wins>1?'s':''} gagnée${wins>1?'s':''}</div></div><div class="bdg"><span class="bi" style="background:linear-gradient(135deg,#1DB954,#0ea5e9)">${I('trophy')}</span><div><b>${Object.keys(S.spot).length}</b>Spots joués</div></div></div>`:'';
-  let tabs='',list=posts;
-  if(isMe){tabs=`<div class="ptabs"><button class="${V.ptab==='grid'?'on':''}" data-a="ptab" data-p="grid" aria-label="Publications">${I('grid')}</button><button class="${V.ptab==='spot'?'on':''}" data-a="ptab" data-p="spot" aria-label="Spot">${I('trophy')}</button><button class="${V.ptab==='saved'?'on':''}" data-a="ptab" data-p="saved" aria-label="Enregistrés">${I('bookmark')}</button></div>`;
-    if(V.ptab==='spot')list=posts.filter(p=>p.spot);if(V.ptab==='saved')list=S.posts.filter(p=>S.saved[p.id]);}
+async function vProfile(h){
+  const d=await api('/users/'+encodeURIComponent(h));keep(d.posts);
+  const u=d.user,me=d.isMe;V.prof=d;
+  if(me){ME.user=u;ME.bio=d.bio}
+  const hasStory=d.stories.length>0;
+  const avh=`<span ${hasStory?`data-a="pstory" style="cursor:pointer"`:''} class="ringwrap${!hasStory||seenGroup(d.stories[0])?' seen':''}"><span class="inner">${av(u,84)}</span></span>`;
+  const acts=me?`<button class="btn soft" data-a="editprofile">Modifier le profil</button><button class="btn soft" data-a="shareprofile" data-h="${esc(u.handle)}">Partager</button>`
+   :`<button class="btn ${d.following?'soft':'blue'}" data-a="follow" data-h="${esc(u.handle)}" data-f="${d.following?0:1}">${d.following?'Abonné·e':'Suivre'}</button><button class="btn soft" data-a="shareprofile" data-h="${esc(u.handle)}">Partager</button>`;
+  const s=d.stats;
+  const badges=me?`<div class="badges"><div class="bdg"><span class="bi" style="background:linear-gradient(135deg,#ff9f43,#ee5253)">${I('flame')}</span><div><b>${s.streak} j</b>de série</div></div><div class="bdg"><span class="bi" style="background:var(--brand)">${I('sparkle')}</span><div><b data-orbes>${fmt(s.orbes)}</b>Orbes</div></div><div class="bdg"><span class="bi" style="background:linear-gradient(135deg,#FFB400,#e58e26)">${I('crown')}</span><div><b>${s.wins}</b>Une${s.wins>1?'s':''} gagnée${s.wins>1?'s':''}</div></div><div class="bdg"><span class="bi" style="background:linear-gradient(135deg,#1DB954,#0ea5e9)">${I('trophy')}</span><div><b>${s.spots}</b>Spots joués</div></div></div>`:'';
+  let tabs,list=d.posts;
+  if(me){tabs=`<div class="ptabs"><button class="${V.ptab==='grid'?'on':''}" data-a="ptab" data-p="grid" aria-label="Publications">${I('grid')}</button><button class="${V.ptab==='spot'?'on':''}" data-a="ptab" data-p="spot" aria-label="Spot">${I('trophy')}</button><button class="${V.ptab==='saved'?'on':''}" data-a="ptab" data-p="saved" aria-label="Enregistrés">${I('bookmark')}</button></div>`;
+    if(V.ptab==='spot')list=d.posts.filter(p=>p.spot);
+    if(V.ptab==='saved'){list=keep((await api('/saved')).posts)}}
   else tabs=`<div class="ptabs"><button class="on">${I('grid')}</button></div>`;
-  const grid=list.length?`<div class="grid">${list.map(p=>`<div class="g" data-a="open" data-id="${p.id}"><img src="${imgOf(p)}"${fstyle(p)} alt="" loading="lazy">${p.spot?`<span class="gi">${I('trophy')}</span>`:''}</div>`).join('')}</div>`
-   :`<div class="empty">${I(isMe&&V.ptab==='saved'?'bookmark':'camera')}<h4>${isMe?(V.ptab==='saved'?'Rien d\'enregistré':'Ta première photo t\'attend'):'Aucune publication'}</h4>${isMe&&V.ptab!=='saved'?`<button class="btn grad" style="margin-top:12px" data-a="tab" data-t="create">Publier</button>`:''}</div>`;
-  return `<div class="pf"><div class="pf-row">${avh}<div class="pf-stats"><div><b>${fmt(posts.length)}</b><span>publications</span></div><div><b>${fmtK(followers)}</b><span>abonnés</span></div><div><b>${fmt(following)}</b><span>abonnements</span></div></div></div>
-  <h1>${esc(u.name)}${verif(u)}</h1>${u.bio?`<div class="bio">${esc(u.bio)}</div>`:isMe?`<div class="bio muted">Ajoute une bio pour te présenter.</div>`:''}
+  const grid=list.length?gridHTML(list)
+   :`<div class="empty">${I(me&&V.ptab==='saved'?'bookmark':'camera')}<h4>${me?(V.ptab==='saved'?'Rien d\'enregistré':'Ta première photo t\'attend'):'Aucune publication'}</h4>${me&&V.ptab!=='saved'?`<button class="btn grad" style="margin-top:12px" data-a="tab" data-t="create">Publier</button>`:''}</div>`;
+  return `<div class="pf"><div class="pf-row">${avh}<div class="pf-stats"><div><b>${fmt(d.counts.posts)}</b><span>publications</span></div><div><b>${fmtK(d.counts.followers)}</b><span>abonnés</span></div><div><b>${fmt(d.counts.following)}</b><span>abonnements</span></div></div></div>
+  <h1>${esc(u.name)}${verif(u)}</h1>${d.bio?`<div class="bio">${esc(d.bio)}</div>`:me?`<div class="bio muted">Ajoute une bio pour te présenter.</div>`:''}
   <div class="acts">${acts}</div></div>${badges}${tabs}${grid}`;
 }
 
-/* ---------- Feuilles (sheets) ---------- */
+/* ---------- Feuilles ---------- */
 function sheet(title,body,foot='',wide=false){
   $('#panel').className='panel'+(wide?' wide':'');
   $('#panel').innerHTML=`<div class="grab"></div>${title!==null?`<div class="sh-h"><span>${title}</span><button class="ibtn" data-a="close" aria-label="Fermer">${I('x')}</button></div>`:''}<div class="sh-b">${body}</div>${foot?`<div class="sh-f">${foot}</div>`:''}`;
   $('#sheet').classList.add('open');document.body.style.overflow='hidden';
 }
 function closeSheet(){$('#sheet').classList.remove('open');document.body.style.overflow='';V.sheetPid=null}
-function openComments(id){
-  const p=postById(id);if(!p)return;V.sheetPid=id;const u=getU(p.uid);
+async function openComments(id){
+  V.sheetPid=id;sheet('Commentaires',loader());
+  const d=await api(`/posts/${id}/comments`);if(V.sheetPid!==id)return;keep([d.post]);
+  const p=d.post,u=p.user;
   const body=`${p.caption?`<div class="row" style="align-items:flex-start">${av(u,34)}<div class="tx"><b>${esc(u.handle)}</b> ${capHTML(p.caption)}<small>${ago(p.t)}</small></div></div><div style="border-top:1px solid var(--border);margin:4px 0"></div>`:''}
-  ${p.comments.length?p.comments.map(c=>{const cu=getU(c.uid);return`<div class="row" style="align-items:flex-start"><span data-a="user" data-id="${c.uid}" style="cursor:pointer">${av(cu,34)}</span><div class="tx"><b>${esc(cu.handle)}</b> ${esc(c.text)}<small>${ago(c.t)}</small></div></div>`}).join(''):`<div class="empty" style="padding:30px">${I('comment')}<h4>Aucun commentaire</h4>Lance la conversation.</div>`}`;
-  const foot=`<div class="quick">${['❤️','🔥','😍','👏','😮','🙌','🏆'].map(e=>`<button data-a="emoji" data-e="${e}">${e}</button>`).join('')}</div><form class="cform" data-form="comment">${av(getU('me'),34)}<input name="c" placeholder="Ajoute un commentaire…" autocomplete="off" maxlength="300"><button>Publier</button></form>`;
-  sheet('Commentaires',body,foot);
+  ${d.comments.length?d.comments.map(c=>`<div class="row" style="align-items:flex-start"><span ${uLink(c.user)}>${av(c.user,34)}</span><div class="tx"><b>${esc(c.user.handle)}</b> ${esc(c.text)}<small>${ago(c.t)}${c.canDelete?` · <button data-a="delcom" data-id="${c.id}" style="color:var(--muted);font-size:12.5px">Supprimer</button>`:''}</small></div></div>`).join(''):`<div class="empty" style="padding:30px">${I('comment')}<h4>Aucun commentaire</h4>Lance la conversation.</div>`}`;
+  const foot=`<div class="quick">${['❤️','🔥','😍','👏','😮','🙌','🏆'].map(e=>`<button data-a="emoji" data-e="${e}">${e}</button>`).join('')}</div><form class="cform" data-form="comment">${av(meU(),34)}<input name="c" placeholder="Ajoute un commentaire…" autocomplete="off" maxlength="300"><button>Publier</button></form>`;
+  sheet('Commentaires',body,foot);V.sheetPid=id;
 }
-function openPost(id){const p=postById(id);if(!p)return;sheet(null,`<div style="padding-top:4px">${postCard(p)}</div>`,'',true)}
-function openNotifs(){
-  const body=S.notifs.length?S.notifs.map(n=>{const u=getU(n.uid),p=n.pid&&postById(n.pid);return`<div class="row${n.un?' unread':''}" ${p?`data-a="open" data-id="${p.id}" style="cursor:pointer"`:''}>${av(u,44)}<div class="tx">${n.text}<small>${ago(n.t)}</small></div>${p?`<img class="thumb" src="${imgOf(p)}"${fstyle(p)} alt="">`:''}</div>`}).join(''):`<div class="empty">${I('bell')}<h4>Pas encore de notifications</h4>Publie une photo pour lancer la machine.</div>`;
-  sheet('Notifications',body);
-  S.notifs.forEach(n=>n.un=0);save();updateBadges();
+async function openPost(id){
+  V.sheetPid=null;sheet(null,loader(),'',true);
+  const p=await api('/posts/'+id);keep([p]);
+  sheet(null,`<div style="padding-top:4px">${postCard(p)}</div>`,'',true);
+}
+function notifText(n){
+  const h=n.actor?`<b>${esc(n.actor.handle)}</b>`:'Quelqu\'un',x=n.extra||{};
+  switch(n.type){
+    case 'like':return`${h} a aimé ta publication.`;
+    case 'comment':return`${h} a commenté : « ${esc(x.text||'')} »`;
+    case 'follow':return`${h} s'est abonné(e) à toi.`;
+    case 'welcome':return`Bienvenue <b>${esc(x.name||'')}</b> ! Le thème du Spot aujourd'hui : <b>« ${esc(x.theme||'')} »</b>. Publie ta photo, elle peut faire la Une demain.`;
+    case 'spot_win':return`🏆 <b>Ta photo a gagné le Spot « ${esc(x.theme)} » !</b> Elle fait la Une d'Orbi. +100 Orbes.`;
+    case 'spot_result':return`Résultat du Spot « ${esc(x.theme)} » : tu termines <b>n°${x.rank}</b> sur ${x.n}. Le thème d'aujourd'hui t'attend !`;
+    default:return'';
+  }
+}
+async function openNotifs(){
+  sheet('Notifications',loader());
+  const {notifs}=await api('/notifs');ME.unread=0;updateBadges();
+  sheet('Notifications',notifs.length?notifs.map(n=>`<div class="row${n.read?'':' unread'}" ${n.post?`data-a="open" data-id="${n.post.id}" style="cursor:pointer"`:n.actor&&n.type==='follow'?uLink(n.actor):''}>${av(n.actor,44)}<div class="tx">${notifText(n)}<small>${ago(n.t)}</small></div>${n.post?`<img class="thumb" src="${imgOf(n.post)}"${fstyle(n.post)} alt="">`:''}</div>`).join(''):`<div class="empty">${I('bell')}<h4>Pas encore de notifications</h4>Publie une photo pour lancer la machine.</div>`);
 }
 function openMore(id){
-  const p=postById(id);if(!p)return;const mine=p.uid==='me';
-  sheet(null,`<div style="padding:6px 0">${mine?`<button class="menu-it danger" data-a="delete" data-id="${id}">${I('trash')}Supprimer la publication</button>`:`<button class="menu-it" data-a="follow" data-id="${p.uid}">${I('users')}${S.follows[p.uid]?'Ne plus suivre':'Suivre'} ${esc(getU(p.uid).handle)}</button>`}
-  <button class="menu-it" data-a="save" data-id="${id}">${I('bookmark')}${S.saved[id]?'Retirer des enregistrements':'Enregistrer'}</button>
-  <button class="menu-it" data-a="share" data-id="${id}">${I('link')}Partager / copier le lien</button>
-  <button class="menu-it" data-a="user" data-id="${p.uid}">${I('user')}Voir le profil</button>
+  const p=POSTS.get(+id);if(!p)return;const canDel=p.mine||ME.admin;
+  sheet(null,`<div style="padding:6px 0">${canDel?`<button class="menu-it danger" data-a="delete" data-id="${p.id}">${I('trash')}Supprimer la publication</button>`:''}
+  <button class="menu-it" data-a="save" data-id="${p.id}">${I('bookmark')}${p.saved?'Retirer des enregistrements':'Enregistrer'}</button>
+  <button class="menu-it" data-a="share" data-id="${p.id}">${I('link')}Partager / copier le lien</button>
+  ${isMe(p.user)?'':`<button class="menu-it" ${uLink(p.user)}>${I('user')}Voir le profil de ${esc(p.user.handle)}</button><button class="menu-it danger" data-a="report" data-id="${p.id}">${I('shield')}Signaler</button>`}
   <button class="menu-it" data-a="close">${I('x')}Annuler</button></div>`);
 }
 function openOrbes(){
-  sheet('Tes Orbes',`<div style="padding:0 18px 18px"><div style="display:flex;align-items:center;gap:14px;margin:4px 0 16px"><span class="orbes" style="height:56px;padding:0 20px 0 10px;font-size:26px;border-radius:28px"><span class="dot" style="width:36px;height:36px"></span><span data-orbes>${fmt(S.orbes)}</span></span><div class="muted" style="font-size:14px">Niveau <b style="color:var(--text)">${1+Math.floor(Math.sqrt(S.orbes/20))}</b><br>Série de ${S.streak.n} jour${S.streak.n>1?'s':''}</div></div>
+  sheet('Tes Orbes',`<div style="padding:0 18px 18px"><div style="display:flex;align-items:center;gap:14px;margin:4px 0 16px"><span class="orbes" style="height:56px;padding:0 20px 0 10px;font-size:26px;border-radius:28px"><span class="dot" style="width:36px;height:36px"></span><span data-orbes>${fmt(ME.orbes)}</span></span><div class="muted" style="font-size:14px">Niveau <b style="color:var(--text)">${1+Math.floor(Math.sqrt(ME.orbes/20))}</b><br>Série de ${ME.streak} jour${ME.streak>1?'s':''}</div></div>
   <p class="muted" style="margin:0 0 12px">Les Orbes récompensent ta participation. Plus tu en as, plus ton badge brille.</p>
-  ${[['flame','Ouvrir Orbi chaque jour','+5'],['camera','Publier une photo','+10'],['trophy','Participer au Spot','+25'],['heart','Voter dans un duel','+1'],['crown','Faire la Une','+100']].map(([i,t,v])=>`<div class="row" style="padding:10px 0">${I(i)}<div class="tx">${t}</div><b>${v}</b></div>`).join('')}</div>`);
+  ${[['flame','Ouvrir Orbi chaque jour','+5'],['camera','Publier une photo','+10'],['trophy','Participer au Spot','+25'],['heart','Voter dans un duel (30/jour)','+1'],['crown','Faire la Une','+100']].map(([i,t,v])=>`<div class="row" style="padding:10px 0">${I(i)}<div class="tx">${t}</div><b>${v}</b></div>`).join('')}</div>`);
 }
 function openSettings(){
-  const th=S.theme;
   sheet('Réglages',`<div style="padding:0 0 10px">
   <div class="row"><div class="tx"><b>Apparence</b></div></div>
-  <div class="seg" style="padding:0 18px 14px">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button class="${th===k?'on':''}" data-a="theme" data-v="${k}">${l}</button>`).join('')}</div>
+  <div class="seg" style="padding:0 18px 14px">${[['auto','Auto'],['light','Clair'],['dark','Sombre']].map(([k,l])=>`<button class="${PREFS.theme===k?'on':''}" data-a="theme" data-v="${k}">${l}</button>`).join('')}</div>
   <button class="menu-it" data-a="editprofile">${I('edit')}Modifier le profil</button>
   <button class="menu-it" data-a="orbinfo">${I('sparkle')}Mes Orbes</button>
+  <button class="menu-it" data-a="invite">${I('users')}Inviter des amis</button>
   <button class="menu-it" data-a="about">${I('shield')}À propos d'Orbi</button>
-  <button class="menu-it danger" data-a="reset">${I('reset')}Tout effacer et recommencer</button></div>`);
+  <button class="menu-it" data-a="logout">${I('back')}Se déconnecter</button>
+  <button class="menu-it danger" data-a="delaccount">${I('trash')}Supprimer mon compte</button></div>`);
 }
 function openEdit(){
-  const me=S.me;
-  sheet('Modifier le profil',`<form data-form="profile" style="padding:0 18px 18px"><div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">${av(getU('me'),72)}<div style="display:flex;flex-direction:column;gap:6px"><button type="button" class="btn soft" data-a="pickav">${I('camera','sm')}Changer la photo</button>${me.photo?`<button type="button" class="btn soft" data-a="rmav" style="height:32px;font-size:13px">Retirer</button>`:''}</div></div>
-  <label class="field"><span>Nom</span><input class="inp" name="name" value="${esc(me.name)}" maxlength="40" required></label>
-  <label class="field"><span>Nom d'utilisateur</span><input class="inp" name="handle" value="${esc(me.handle)}" maxlength="24" required autocapitalize="off"></label>
-  <label class="field"><span>Bio</span><textarea class="inp" name="bio" rows="3" maxlength="150">${esc(me.bio||'')}</textarea></label>
-  <div class="field"><span>Couleur</span><div class="colors">${COLORS.map((c,i)=>`<button type="button" class="${me.c[0]===c[0]?'on':''}" data-a="color" data-i="${i}" style="background:linear-gradient(135deg,${c[0]},${c[1]})" aria-label="Couleur ${i+1}"></button>`).join('')}</div></div>
+  const u=meU();
+  sheet('Modifier le profil',`<form data-form="profile" style="padding:0 18px 18px"><div style="display:flex;align-items:center;gap:14px;margin-bottom:6px">${av(u,72)}<div style="display:flex;flex-direction:column;gap:6px"><button type="button" class="btn soft" data-a="pickav">${I('camera','sm')}Changer la photo</button>${u.photo?`<button type="button" class="btn soft" data-a="rmav" style="height:32px;font-size:13px">Retirer</button>`:''}</div></div>
+  <label class="field"><span>Nom</span><input class="inp" name="name" value="${esc(u.name)}" maxlength="40" required></label>
+  <label class="field"><span>Nom d'utilisateur</span><input class="inp" name="handle" value="${esc(u.handle)}" maxlength="24" required autocapitalize="off" autocomplete="off"></label>
+  <label class="field"><span>Bio</span><textarea class="inp" name="bio" rows="3" maxlength="150">${esc(ME.bio||'')}</textarea></label>
+  <div class="field"><span>Couleur</span><div class="colors">${COLORS.map((c,i)=>`<button type="button" class="${u.c[0]===c[0]&&u.c[1]===c[1]?'on':''}" data-a="color" data-i="${i}" style="background:linear-gradient(135deg,${c[0]},${c[1]})" aria-label="Couleur ${i+1}"></button>`).join('')}</div></div>
   <button class="btn grad block" style="margin-top:18px">Enregistrer</button></form>`);
+}
+function openDelete(){
+  sheet('Supprimer mon compte',`<form data-form="delaccount" style="padding:0 18px 18px"><p class="muted" style="margin:0 0 6px">Toutes tes photos, commentaires, likes et abonnements seront effacés définitivement.</p>
+  <label class="field"><span>Confirme avec ton mot de passe</span><input class="inp" type="password" name="password" required autocomplete="current-password"></label>
+  <button class="btn block" style="margin-top:16px;background:#e5484d;color:#fff">Supprimer définitivement</button></form>`);
 }
 function openAbout(){
   sheet("À propos",`<div style="padding:0 18px 22px;text-align:center"><div style="display:flex;justify-content:center;align-items:center;gap:10px;margin:4px 0 12px">${logo(46,'spin')}<span style="font-size:42px">${WM}</span></div>
   <p style="margin:0 0 10px"><b>Le réseau social où ta photo peut faire la Une.</b></p>
-  <p class="muted" style="margin:0 0 10px">Chaque jour un thème. Tout le monde vote en duels. À minuit, la photo la plus votée devient la page d'accueil de toute la communauté pendant 24 h.</p>
-  <p class="muted" style="margin:0;font-size:13px">Sans pub · fil chronologique · tes données restent sur ton appareil.</p></div>`);
+  <p class="muted" style="margin:0 0 10px">Chaque jour un thème. Tout le monde vote en duels. À minuit, la photo la plus votée devient la page d'accueil de toute la communauté.</p>
+  <p class="muted" style="margin:0;font-size:13px">Sans pub · fil chronologique.</p></div>`);
 }
 
-/* ---------- Stories viewer ---------- */
-let stT=0,stRAF=0;
-function openStory(i){const su=storyUsers();if(!su[i])return;V.story={list:su,u:i,k:0};$('#story').classList.add('open');document.body.style.overflow='hidden';showStory()}
+/* ---------- Stories ---------- */
+let stRAF=0;
+function openStory(groups,i){if(!groups||!groups[i])return;V.story={list:groups,u:i,k:0};$('#story').classList.add('open');document.body.style.overflow='hidden';showStory()}
 function showStory(){
-  const st=V.story,g=st.list[st.u],it=g.items[st.k],u=getU(g.uid);
-  S.seen[seenKey(g.uid)]=1;save();
-  const src=it.img||sceneURL(it.scene.k,it.scene.s);
-  $('#story').innerHTML=`<div class="frame"><img src="${src}"${fstyle(it)} alt=""><div class="bars">${g.items.map((_,j)=>`<i><b style="width:${j<st.k?100:0}%"></b></i>`).join('')}</div>
-  <div class="sh">${av(u,34)}<span>${esc(u.handle)} <small>${ago(it.t)}</small></span><div class="spacer"></div><button class="ibtn" data-a="stclose" aria-label="Fermer">${I('x')}</button></div>
-  <div class="tapL" data-a="stprev"></div><div class="tapR" data-a="stnext"></div>${it.cap?`<div class="scap">${esc(it.cap)}</div>`:''}</div>`;
+  const st=V.story,g=st.list[st.u],it=g.items[st.k],u=g.user;
+  PREFS.seen[it.id]=Date.now();savePrefs();
+  $('#story').innerHTML=`<div class="frame"><img src="${imgOf(it)}"${fstyle(it)} alt=""><div class="bars">${g.items.map((_,j)=>`<i><b style="width:${j<st.k?100:0}%"></b></i>`).join('')}</div>
+  <div class="sh"><span ${uLink(u)}>${av(u,34)}</span><span>${esc(u.handle)} <small>${ago(it.t)}</small></span><div class="spacer"></div><button class="ibtn" data-a="stclose" aria-label="Fermer">${I('x')}</button></div>
+  <div class="tapL" data-a="stprev"></div><div class="tapR" data-a="stnext"></div>${it.cap?`<div class="scap">${capHTML(it.cap)}</div>`:''}</div>`;
   cancelAnimationFrame(stRAF);const t0=performance.now(),bar=$('#story .bars i:nth-child('+(st.k+1)+') b');
   const step=t=>{const pr=(t-t0)/5000;if(bar)bar.style.width=Math.min(100,pr*100)+'%';if(pr>=1)nextStory();else stRAF=requestAnimationFrame(step)};stRAF=requestAnimationFrame(step);
 }
 function nextStory(){const st=V.story;if(!st)return;const g=st.list[st.u];if(st.k<g.items.length-1)st.k++;else if(st.u<st.list.length-1){st.u++;st.k=0}else return closeStory();showStory()}
 function prevStory(){const st=V.story;if(st.k>0)st.k--;else if(st.u>0){st.u--;st.k=0}showStory()}
-function closeStory(){cancelAnimationFrame(stRAF);V.story=null;$('#story').classList.remove('open');$('#story').innerHTML='';document.body.style.overflow='';if(V.tab==='home'&&!V.sub)render()}
+function closeStory(){cancelAnimationFrame(stRAF);V.story=null;$('#story').classList.remove('open');$('#story').innerHTML='';document.body.style.overflow='';
+  if(V.tab==='home'&&!V.sub&&V.home){document.querySelectorAll('.stories .st').forEach(b=>{const i=+b.dataset.i;const g=V.home.stories[i];if(g&&seenGroup(g))b.querySelector('.ringwrap').classList.add('seen')})}}
 
 /* ---------- Toast ---------- */
 function toast(t,ic){const d=document.createElement('div');d.innerHTML=(ic?I(ic):'')+`<span>${t}</span>`;$('#toast').appendChild(d);setTimeout(()=>d.remove(),2900)}
-function addOrbes(n,why){S.orbes+=n;updateBadges();if(why)toast(`+${n} Orbes · ${why}`,'sparkle')}
 
 /* ---------- Actions ---------- */
-function go(tab){V.tab=tab;V.sub=null;closeSheet();render();window.scrollTo(0,0)}
-function toggleLike(id,force){
-  const p=postById(id);if(!p)return;
-  if(force&&S.liked[id])return;
-  if(S.liked[id])delete S.liked[id];else S.liked[id]=1;save();
-  document.querySelectorAll(`[data-a="like"][data-id="${id}"]`).forEach(b=>b.classList.toggle('liked',!!S.liked[id]));
-  document.querySelectorAll(`[data-likes="${id}"]`).forEach(e=>e.textContent=fmt(likesOf(p)));
+function go(tab){if(tab!=='create')V.storyIntent=false;V.tab=tab;V.sub=null;closeSheet();render();window.scrollTo(0,0)}
+function openUser(h){closeSheet();if(ME&&h===ME.user.handle){go('profile');return}V.sub={h};render();window.scrollTo(0,0)}
+function paint(p){
+  document.querySelectorAll(`[data-a="like"][data-id="${p.id}"]`).forEach(b=>b.classList.toggle('liked',p.liked));
+  document.querySelectorAll(`[data-likes="${p.id}"]`).forEach(e=>e.textContent=fmt(p.likes));
+  document.querySelectorAll(`[data-a="save"][data-id="${p.id}"].ibtn`).forEach(b=>b.classList.toggle('saved',p.saved));
+}
+async function setLike(id,want){
+  const p=POSTS.get(+id);if(!p||p.liked===want)return;
+  p.liked=want;p.likes+=want?1:-1;paint(p);
+  try{const r=await api(`/posts/${id}/like`,{body:{like:want}});p.liked=r.liked;p.likes=r.likes;paint(p)}
+  catch(e){p.liked=!want;p.likes+=want?-1:1;paint(p);toast(esc(e.message))}
+}
+async function setSave(id){
+  const p=POSTS.get(+id);if(!p)return;const want=!p.saved;p.saved=want;paint(p);
+  try{await api(`/posts/${id}/save`,{body:{save:want}});if(want)toast('Enregistré','bookmark')}catch(e){p.saved=!want;paint(p);toast(esc(e.message))}
 }
 function burst(el){const b=document.createElement('div');b.className='burst';b.innerHTML=I('heart','fill');el.appendChild(b);setTimeout(()=>b.remove(),950)}
-async function share(id){
-  const p=id&&postById(id);const u=p?getU(p.uid):null;
-  const text=p?(p.spot?`Vote pour ma photo au Spot « ${themeOf(p.spot).n} » sur Orbi 🏆`:`Regarde cette photo de ${u.handle} sur Orbi`):'Rejoins-moi sur Orbi, le réseau où ta photo peut faire la Une !';
-  const url=location.href.split('#')[0];
+const baseURL=()=>location.origin+location.pathname;
+async function shareText(text,url){
   try{if(navigator.share){await navigator.share({title:'Orbi',text,url});return}}catch(e){if(e&&e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(text+' '+url);toast('Lien copié','link')}catch(e){toast('Partage indisponible sur cet appareil')}
 }
-function publish(){
-  const d=V.draft;if(!d)return;const today=dayKey(),now=Date.now();
-  const p={id:'p'+now.toString(36),uid:'me',img:d.img||null,scene:d.scene||null,filter:d.filter||'none',caption:(d.caption||'').trim().slice(0,2200),loc:(d.loc||'').trim().slice(0,60),t:now,base:0,pop:.7+Math.random()*.6,comments:[],pending:[]};
-  const r=rng(now&0xffffffff),n=1+Math.floor(r()*3);
-  for(let i=0;i<n;i++){const u=pick(r,USERS.filter(x=>!x.official));p.pending.push({uid:u.id,text:pick(r,CMT),at:now+15e3+r()*5*6e4*(i+1)})}
-  const joinSpot=d.spot&&!S.spot[today];
-  if(joinSpot){p.spot=today;S.spot[today]={pid:p.id,pop:p.pop,t:now}}
-  S.posts.unshift(p);
-  if(d.story)S.stories.push({img:p.img,scene:p.scene,filter:p.filter,t:now,cap:p.caption.slice(0,120)});
-  if(!saveNow()){S.posts.shift();if(joinSpot)delete S.spot[today];if(d.story)S.stories.pop();toast("Stockage de l'appareil plein : supprime d'anciennes photos");return}
-  V.draft=null;addOrbes(joinSpot?35:10,joinSpot?'Publié et inscrit au Spot':'Publication en ligne');
-  if(joinSpot){V.tab='spot'}else{V.tab='home';S.feed='all'}
-  V.sub=null;render();window.scrollTo(0,0);
+function sharePost(id){const p=POSTS.get(+id);const text=p&&p.spot&&p.mine?`Vote pour ma photo au Spot du jour sur Orbi 🏆`:p?`Regarde cette photo de ${p.user.handle} sur Orbi`:'Orbi';shareText(text,baseURL()+'?p='+id)}
+async function publish(btn){
+  const d=V.draft;if(!d||btn.disabled)return;btn.disabled=true;btn.textContent='Publication…';
+  try{
+    const r=await api('/posts',{body:{img:d.img||undefined,scene:d.scene||undefined,filter:d.filter,caption:d.caption||'',loc:d.loc||'',spot:!!d.spot&&!ME.joined,story:!!d.story}});
+    keep([r.post]);V.draft=null;ME.orbes+=r.gained;if(r.spot)ME.joined=true;
+    toast(`+${r.gained} Orbes · ${r.spot?'Publié et inscrit au Spot':'Publication en ligne'}`,'sparkle');
+    V.sub=null;V.tab=r.spot?'spot':'home';if(!r.spot)PREFS.feed='all';render();window.scrollTo(0,0);
+  }catch(e){btn.disabled=false;btn.textContent='Publier';toast(esc(e.message))}
 }
-function loadImage(file,cb,w=900,h=1125){
+function loadImage(file,cb,w=1080,h=1350){
   if(!file)return;const url=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const ir=im.naturalWidth/im.naturalHeight,tr=w/h;let sw,sh,sx,sy;if(ir>tr){sh=im.naturalHeight;sw=sh*tr;sx=(im.naturalWidth-sw)/2;sy=0}else{sw=im.naturalWidth;sh=sw/tr;sx=0;sy=(im.naturalHeight-sh)/2}g.drawImage(im,sx,sy,sw,sh,0,0,w,h);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.8))};
+  im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');const ir=im.naturalWidth/im.naturalHeight,tr=w/h;let sw,sh,sx,sy;if(ir>tr){sh=im.naturalHeight;sw=sh*tr;sx=(im.naturalWidth-sw)/2;sy=0}else{sw=im.naturalWidth;sh=sw/tr;sx=0;sy=(im.naturalHeight-sh)/2}g.drawImage(im,sx,sy,sw,sh,0,0,w,h);URL.revokeObjectURL(url);cb(c.toDataURL('image/jpeg',.84))};
   im.onerror=()=>{URL.revokeObjectURL(url);toast('Impossible de lire cette image')};im.src=url;
 }
-function newDraft(extra){const today=dayKey();V.draft={filter:'none',caption:'',loc:'',spot:!S.spot[today],story:false,...extra};if(V.joinIntent&&!S.spot[today]){V.draft.spot=true;V.draft.caption=`#${norm(themeOf(today).n).replace(/[^a-z0-9]/g,'')} #spot`}V.joinIntent=false;go('create')}
-function vote(id,btn){
-  const day=dayKey();S.voted[day]=S.voted[day]||{};S.voted[day][id]=(S.voted[day][id]||0)+1;
-  const n=Object.values(S.voted[day]).reduce((a,b)=>a+b,0);if(n<=30){S.orbes+=1;updateBadges()}save();
+function newDraft(extra){V.draft={filter:'none',caption:'',loc:'',spot:!ME.joined,story:!!V.storyIntent,...extra};V.storyIntent=false;if(V.joinIntent&&!ME.joined){V.draft.spot=true;V.draft.caption=`#${norm(ME.theme.n).replace(/[^a-z0-9]/g,'')} #spot`}V.joinIntent=false;go('create')}
+async function vote(id,btn){
   const wrap=btn.parentElement;[...wrap.children].forEach(b=>b.classList.add(b===btn?'win':'lose'));
-  setTimeout(()=>{V.duel=null;const d=$('#duel');if(d)d.innerHTML=duelHTML();refreshBoard()},650);
+  try{
+    const r=await api('/spot/vote',{body:{post:+id}});ME.orbes=r.orbes;updateBadges();
+    setTimeout(()=>{if(V.spot){V.spot.duel=r.duel;V.spot.voted=r.voted}if(V.tab==='spot'&&!V.sub)render(true)},600);
+  }catch(e){toast(esc(e.message));render(true)}
 }
-function refreshBoard(){if(V.tab!=='spot'||V.sub)return;const y=window.scrollY;$('#view').innerHTML=vSpot();window.scrollTo(0,y)}
 let recog=null;
 function mic(btn){
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
   if(!SR){toast("La recherche vocale n'est pas disponible sur ce navigateur");return}
   if(recog){recog.stop();return}
   recog=new SR();recog.lang='fr-FR';recog.interimResults=false;btn.classList.add('live');
-  recog.onresult=e=>{const t=e.results[0][0].transcript;V.q=t;V.qtab='all';go('explore')};
+  recog.onresult=e=>{V.q=e.results[0][0].transcript;V.qtab='all';go('explore')};
   recog.onend=()=>{btn.classList.remove('live');recog=null};recog.onerror=()=>toast("Je n'ai rien entendu");
   recog.start();
+}
+async function follow(h,want,el){
+  await api(`/users/${encodeURIComponent(h)}/follow`,{body:{follow:want}});
+  toast(want?`Tu suis ${esc(h)}`:`Tu ne suis plus ${esc(h)}`,want?'check':'');
+  V.sug=null;if($('#sheet').classList.contains('open'))closeSheet();render(true);
 }
 
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el)return;
   const a=el.dataset.a,id=el.dataset.id;
+  if(!ME&&!['auth','wcolor'].includes(a))return;
   switch(a){
     case 'tab':if(el.dataset.t==='create'&&V.tab==='create'&&!V.sub)return;go(el.dataset.t);break;
+    case 'retry':render();break;
     case 'back':V.sub=null;render();window.scrollTo(0,0);break;
-    case 'like':toggleLike(id);break;
-    case 'save':if(S.saved[id])delete S.saved[id];else{S.saved[id]=1;toast('Enregistré','bookmark')}save();document.querySelectorAll(`[data-a="save"][data-id="${id}"]`).forEach(b=>b.classList.toggle('saved',!!S.saved[id]));if($('#sheet').classList.contains('open')&&el.classList.contains('menu-it'))closeSheet();break;
-    case 'comments':openComments(id);break;
-    case 'share':share(id);break;
-    case 'shareprofile':share();break;
+    case 'like':setLike(id,!(POSTS.get(+id)||{}).liked);break;
+    case 'save':setSave(id);if(el.classList.contains('menu-it'))closeSheet();break;
+    case 'comments':safe(()=>openComments(+id));break;
+    case 'share':sharePost(id);break;
+    case 'invite':shareText('Rejoins-moi sur Orbi, le réseau où ta photo peut faire la Une !',baseURL());break;
+    case 'shareprofile':shareText(`Retrouve ${el.dataset.h} sur Orbi`,baseURL()+'?u='+encodeURIComponent(el.dataset.h));break;
     case 'more':openMore(id);break;
-    case 'open':if(id){e.stopPropagation();openPost(id)}else go(el.dataset.t||'spot');break;
-    case 'user':closeSheet();if(id==='me'){go('profile')}else{V.sub={type:'user',id};render();window.scrollTo(0,0)}break;
+    case 'open':e.stopPropagation();if(id)safe(()=>openPost(+id));break;
+    case 'user':openUser(el.dataset.h);break;
     case 'tag':closeSheet();V.q=el.dataset.q;V.qtab='all';go('explore');break;
-    case 'follow':{const was=S.follows[id];if(was)delete S.follows[id];else S.follows[id]=1;save();toast(was?`Tu ne suis plus ${esc(getU(id).handle)}`:`Tu suis ${esc(getU(id).handle)}`,was?'':'check');if($('#sheet').classList.contains('open'))closeSheet();render();break}
-    case 'notifs':openNotifs();break;
+    case 'follow':safe(()=>follow(el.dataset.h,el.dataset.f==='1',el));break;
+    case 'notifs':safe(openNotifs);break;
     case 'orbinfo':openOrbes();break;
     case 'settings':openSettings();break;
     case 'about':openAbout();break;
     case 'editprofile':openEdit();break;
     case 'close':closeSheet();break;
-    case 'feed':S.feed=el.dataset.f;save();render();break;
-    case 'story':e.stopPropagation();openStory(+el.dataset.i);break;
-    case 'newstory':V.joinIntent=false;newDraft({story:true,spot:false});break;
+    case 'feed':PREFS.feed=el.dataset.f;savePrefs();render(true);break;
+    case 'morefeed':safe(async()=>{const r=await api(`/feed?mode=${PREFS.feed}&before=${el.dataset.b}`);keep(r.posts);const box=el.parentElement;$('#feed').insertAdjacentHTML('beforeend',r.posts.map(postCard).join(''));box.outerHTML=moreBtn(r.posts)});break;
+    case 'story':e.stopPropagation();if(V.home)openStory(V.home.stories,+el.dataset.i);break;
+    case 'pstory':if(V.prof)openStory(V.prof.stories,0);break;
+    case 'newstory':V.joinIntent=false;V.draft=null;go('create');V.storyIntent=true;break;
     case 'stnext':nextStory();break;
     case 'stprev':prevStory();break;
     case 'stclose':closeStory();break;
-    case 'join':e.stopPropagation();if(S.spot[dayKey()]){go('spot');break}V.joinIntent=true;V.draft=null;go('create');break;
+    case 'join':e.stopPropagation();if(ME.joined){go('spot');break}V.joinIntent=true;V.draft=null;go('create');break;
     case 'dosearch':{const i=$('#view input[name=q]');V.q=i?i.value:'';V.qtab='all';render();break}
-    case 'lucky':{const p=S.posts[Math.floor(Math.random()*S.posts.length)];openPost(p.id);break}
-    case 'qtab':V.qtab=el.dataset.q;render();break;
-    case 'ptab':V.ptab=el.dataset.p;render();break;
+    case 'lucky':{const ps=V.explore||[];if(ps.length)safe(()=>openPost(ps[Math.floor(Math.random()*ps.length)].id));else toast('Rien à explorer pour l\'instant');break}
+    case 'qtab':V.qtab=el.dataset.q;render(true);break;
+    case 'ptab':V.ptab=el.dataset.p;render(true);break;
     case 'mic':mic(el);break;
     case 'pickfile':$('#fileIn').click();break;
     case 'pickcam':$('#camIn').click();break;
-    case 'genart':{const th=themeOf(dayKey());const k=V.joinIntent?pick(Math.random,th.k):pick(Math.random,KINDS);newDraft({scene:{k,s:Math.floor(Math.random()*1e9)}});break}
-    case 'reroll':if(V.draft&&V.draft.scene){V.draft.scene={k:Math.random()<.6?V.draft.scene.k:pick(Math.random,KINDS),s:Math.floor(Math.random()*1e9)};render()}break;
+    case 'genart':{const ks=V.joinIntent?ME.theme.k:KINDS;newDraft({scene:{k:pick(Math.random,ks),s:Math.floor(Math.random()*2e9)}});break}
+    case 'reroll':if(V.draft&&V.draft.scene){V.draft.scene={k:Math.random()<.6?V.draft.scene.k:pick(Math.random,KINDS),s:Math.floor(Math.random()*2e9)};render(true)}break;
     case 'discard':V.draft=null;render();break;
     case 'filter':V.draft.filter=el.dataset.f;{const img=$('.prev img');if(img)img.style.filter=FMAP[V.draft.filter]||'none';document.querySelectorAll('.filters button').forEach(b=>b.classList.toggle('on',b===el))}break;
-    case 'tgspot':if(S.spot[dayKey()]){toast("Une seule photo par jour au Spot");break}V.draft.spot=!V.draft.spot;el.querySelector('.tg').classList.toggle('on',V.draft.spot);break;
+    case 'tgspot':if(ME.joined){toast("Une seule photo par jour au Spot");break}V.draft.spot=!V.draft.spot;el.querySelector('.tg').classList.toggle('on',V.draft.spot);break;
     case 'tgstory':V.draft.story=!V.draft.story;el.querySelector('.tg').classList.toggle('on',V.draft.story);break;
-    case 'publish':publish();break;
+    case 'publish':publish(el);break;
     case 'vote':if(!el.parentElement.querySelector('.win'))vote(id,el);break;
-    case 'delete':{const i=S.posts.findIndex(p=>p.id===id);if(i<0)break;if(!confirm('Supprimer cette publication ?'))break;const p=S.posts[i];S.posts.splice(i,1);for(const d in S.spot)if(S.spot[d].pid===id)delete S.spot[d];delete S.saved[id];delete S.liked[id];S.notifs=S.notifs.filter(n=>n.pid!==id);save();closeSheet();render();toast('Publication supprimée');break}
+    case 'delete':safe(async()=>{if(!confirm('Supprimer cette publication ?'))return;await api('/posts/'+id,{method:'DELETE'});POSTS.delete(+id);closeSheet();toast('Publication supprimée');render(true)});break;
+    case 'report':safe(async()=>{const why=prompt('Pourquoi signales-tu cette publication ?','');if(why===null)return;await api(`/posts/${id}/report`,{body:{reason:why}});closeSheet();toast('Merci, la publication a été signalée','check')});break;
+    case 'delcom':safe(async()=>{await api('/comments/'+id,{method:'DELETE'});const pid=V.sheetPid;const p=POSTS.get(pid);if(p)p.ncom=Math.max(0,p.ncom-1);openComments(pid)});break;
     case 'emoji':{const i=$('.cform input');if(i){i.value+=el.dataset.e;i.focus()}break}
-    case 'theme':S.theme=el.dataset.v;applyTheme();save();openSettings();break;
-    case 'reset':if(confirm('Effacer toutes tes données Orbi sur cet appareil ?')){localStorage.removeItem(KEY);S=fresh();V.draft=null;V.sub=null;V.tab='home';closeSheet();applyTheme();render();showWelcome()}break;
+    case 'theme':PREFS.theme=el.dataset.v;savePrefs();applyTheme();openSettings();break;
+    case 'logout':safe(async()=>{try{await api('/logout',{body:{}})}catch(e){}setToken(null);ME=null;V.tab='home';V.sub=null;V.draft=null;closeSheet();showAuth('login')});break;
+    case 'delaccount':openDelete();break;
     case 'pickav':$('#avIn').click();break;
-    case 'rmav':S.me.photo=null;save();openEdit();render();break;
-    case 'color':{const c=COLORS[+el.dataset.i];S.me.c=c;save();document.querySelectorAll('.colors button').forEach(b=>b.classList.toggle('on',b===el));render();break}
+    case 'rmav':safe(async()=>{ME={...ME,...await api('/me',{method:'PATCH',body:{photo:null}})};openEdit();render(true)});break;
+    case 'color':safe(async()=>{const c=COLORS[+el.dataset.i];ME={...ME,...await api('/me',{method:'PATCH',body:{c}})};document.querySelectorAll('.colors button').forEach(b=>b.classList.toggle('on',b===el));render(true)});break;
     case 'wcolor':V.wc=+el.dataset.i;document.querySelectorAll('#welcome .colors button').forEach(b=>b.classList.toggle('on',b===el));break;
+    case 'auth':showAuth(el.dataset.m);break;
   }
 });
 /* double-tap pour aimer */
 let lastTap={id:null,t:0};
-document.addEventListener('click',e=>{const m=e.target.closest('[data-dbl]');if(!m)return;const id=m.dataset.dbl,now=Date.now();if(lastTap.id===id&&now-lastTap.t<320){toggleLike(id,true);burst(m);lastTap={id:null,t:0}}else lastTap={id,t:now}});
+document.addEventListener('click',e=>{const m=e.target.closest('[data-dbl]');if(!m||!ME)return;const id=m.dataset.dbl,now=Date.now();if(lastTap.id===id&&now-lastTap.t<320){setLike(id,true);burst(m);lastTap={id:null,t:0}}else lastTap={id,t:now}});
 document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.d;if(k&&V.draft)V.draft[k]=e.target.value});
 document.addEventListener('submit',e=>{
-  const f=e.target.dataset.form;if(!f)return;e.preventDefault();
-  if(f==='search'){const q=e.target.q.value.trim();e.target.q.blur();V.q=q;V.qtab='all';go('explore')}
-  if(f==='comment'){const t=e.target.c.value.trim();if(!t)return;const p=postById(V.sheetPid);if(!p)return;p.comments.push({uid:'me',text:t.slice(0,300),t:Date.now()});save();openComments(p.id);const b=$('#panel .sh-b');b.scrollTop=b.scrollHeight;document.querySelectorAll(`[data-pid="${p.id}"]`).forEach(c=>{if(!c.closest('#panel'))c.outerHTML=postCard(p)})}
-  if(f==='profile'){const fd=new FormData(e.target);const h=String(fd.get('handle')).toLowerCase().replace(/[^a-z0-9._]/g,'').slice(0,24);if(!h){toast("Nom d'utilisateur invalide");return}if(USERS.some(u=>u.handle===h)){toast('Ce nom est déjà pris');return}S.me.name=String(fd.get('name')).trim().slice(0,40)||S.me.name;S.me.handle=h;S.me.bio=String(fd.get('bio')).trim().slice(0,150);save();closeSheet();render();toast('Profil mis à jour','check')}
-  if(f==='welcome'){const fd=new FormData(e.target);const name=String(fd.get('name')).trim().slice(0,40);let h=String(fd.get('handle')||'').toLowerCase().replace(/[^a-z0-9._]/g,'').slice(0,24);if(!name){toast('Ton prénom ?');return}if(!h)h=norm(name).replace(/[^a-z0-9]/g,'').slice(0,18)||'moi';if(USERS.some(u=>u.handle===h))h+='.'+Math.floor(Math.random()*90+10);
-    S.me={name,handle:h,c:COLORS[V.wc||0],bio:'',photo:null};S.orbes=0;notif({type:'system',uid:'orbi',text:`Bienvenue <b>${esc(name)}</b> ! Le thème du Spot aujourd'hui : <b>« ${esc(themeOf(dayKey()).n)} »</b>. Publie ta photo, elle peut faire la Une demain.`});
-    saveNow();$('#welcome').classList.remove('open');document.body.style.overflow='';daily();render();}
+  const f=e.target.dataset.form;if(!f)return;e.preventDefault();const form=e.target;
+  const btn=form.querySelector('button:not([type=button])');
+  const busy=async fn=>{if(btn){if(btn.disabled)return;btn.disabled=true}try{await fn()}catch(err){toast(esc(err.message))}finally{if(btn&&btn.isConnected)btn.disabled=false}};
+  if(f==='search'){V.q=form.q.value.trim();form.q.blur();V.qtab='all';go('explore')}
+  if(f==='comment')busy(async()=>{const t=form.c.value.trim();if(!t)return;const pid=V.sheetPid;await api(`/posts/${pid}/comments`,{body:{text:t}});const p=POSTS.get(pid);if(p){p.ncom++;p.last={handle:ME.user.handle,text:t};document.querySelectorAll(`#view [data-pid="${pid}"]`).forEach(c=>c.outerHTML=postCard(p))}await openComments(pid);const b=$('#panel .sh-b');if(b)b.scrollTop=b.scrollHeight});
+  if(f==='profile')busy(async()=>{const fd=new FormData(form);ME={...ME,...await api('/me',{method:'PATCH',body:{name:fd.get('name'),handle:fd.get('handle'),bio:fd.get('bio')}})};closeSheet();render(true);toast('Profil mis à jour','check')});
+  if(f==='delaccount')busy(async()=>{await api('/me',{method:'DELETE',body:{password:form.password.value}});setToken(null);ME=null;V.tab='home';V.sub=null;V.draft=null;closeSheet();showAuth('signup');toast('Ton compte a été supprimé')});
+  if(f==='signup'||f==='login')busy(async()=>{
+    const fd=new FormData(form);
+    const body=f==='signup'?{name:fd.get('name'),handle:String(fd.get('handle')||'').trim().toLowerCase().replace(/^@/,''),password:fd.get('password'),c:COLORS[V.wc||0]}:{handle:fd.get('handle'),password:fd.get('password')};
+    const r=await api('/'+f,{body,auth:true});setToken(r.token);ME=r.me;CLOCK=(ME.now||Date.now())-Date.now();afterLogin(f==='signup');
+  });
 });
-$('#fileIn').addEventListener('change',e=>{loadImage(e.target.files[0],img=>newDraft({img}));e.target.value=''});
-$('#camIn').addEventListener('change',e=>{loadImage(e.target.files[0],img=>newDraft({img}));e.target.value=''});
-$('#avIn').addEventListener('change',e=>{loadImage(e.target.files[0],img=>{S.me.photo=img;if(saveNow()){openEdit();render()}else toast('Stockage plein')},320,320);e.target.value=''});
+$('#fileIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';loadImage(f,img=>newDraft({img}))});
+$('#camIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';loadImage(f,img=>newDraft({img}))});
+$('#avIn').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';loadImage(f,img=>safe(async()=>{ME={...ME,...await api('/me',{method:'PATCH',body:{photo:img}})};openEdit();render(true)}),400,400)});
 document.addEventListener('keydown',e=>{if(V.story){if(e.key==='ArrowRight')nextStory();if(e.key==='ArrowLeft')prevStory();if(e.key==='Escape')closeStory()}else if(e.key==='Escape')closeSheet()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(stRAF);else if(V.story)showStory()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(stRAF);else{if(V.story)showStory();refreshMe()}});
 
 /* ---------- Thème ---------- */
-function applyTheme(){const t=S.theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
+function applyTheme(){const t=PREFS.theme;if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.setAttribute('data-theme',t)}
 
-/* ---------- Accueil (première visite) ---------- */
-function showWelcome(){
-  V.wc=0;const th=themeOf(dayKey());
+/* ---------- Connexion / inscription ---------- */
+function showAuth(mode='signup'){
+  V.wc=V.wc||0;closeSheet();$('#view').innerHTML='';
+  const signup=mode==='signup';
   $('#welcome').innerHTML=`<div class="mesh"><i></i><i></i><i></i></div><div class="wl">${logo(92,'spin')}${WM}
   <div class="tagline">Le réseau où ta photo peut <em>faire la Une</em>.</div>
   <p class="sub">Chaque jour un thème. Tout le monde vote. À minuit, la gagnante devient la page d'accueil de toute la communauté.</p>
-  <div class="feat">
-   <div><span class="fi" style="background:linear-gradient(135deg,#FFB400,#F0386B)">${I('crown')}</span><span><b>Le Spot quotidien</b><span>Aujourd'hui : « ${esc(th.n)} ». Publie, grimpe au classement en direct, décroche la Une.</span></span></div>
+  ${signup?`<div class="feat">
+   <div><span class="fi" style="background:linear-gradient(135deg,#FFB400,#F0386B)">${I('crown')}</span><span><b>Le Spot quotidien</b><span>Publie sur le thème du jour, grimpe au classement en direct, décroche la Une.</span></span></div>
    <div><span class="fi" style="background:linear-gradient(135deg,#2F7BFF,#8B5CF6)">${I('search')}</span><span><b>Une recherche qui trouve tout</b><span>Photos, personnes, #tags, lieux, même à la voix.</span></span></div>
    <div><span class="fi" style="background:linear-gradient(135deg,#1DB954,#0ea5e9)">${I('shield')}</span><span><b>Zéro pub, fil chronologique</b><span>Tu vois ce que tes amis postent, dans l'ordre. Point.</span></span></div>
-  </div>
-  <form data-form="welcome">
+  </div>`:''}
+  <div class="seg auth-seg"><button type="button" class="${signup?'on':''}" data-a="auth" data-m="signup">Créer un compte</button><button type="button" class="${signup?'':'on'}" data-a="auth" data-m="login">Se connecter</button></div>
+  ${signup?`<form data-form="signup">
    <label class="field"><span>Ton prénom</span><input class="inp" name="name" maxlength="40" placeholder="Ex. Camille" autocomplete="given-name" required></label>
-   <label class="field"><span>Nom d'utilisateur (optionnel)</span><input class="inp" name="handle" maxlength="24" placeholder="camille.photo" autocapitalize="off" autocomplete="off"></label>
-   <div class="field"><span>Ta couleur</span><div class="colors">${COLORS.map((c,i)=>`<button type="button" class="${i===0?'on':''}" data-a="wcolor" data-i="${i}" style="background:linear-gradient(135deg,${c[0]},${c[1]})" aria-label="Couleur ${i+1}"></button>`).join('')}</div></div>
-   <button class="btn grad block" style="margin-top:20px">Entrer dans Orbi</button>
-  </form>
-  <p class="fine">Prototype : tes données restent sur cet appareil.</p></div>`;
+   <label class="field"><span>Nom d'utilisateur</span><input class="inp" name="handle" maxlength="24" minlength="3" placeholder="camille.photo" autocapitalize="off" autocomplete="username" pattern="@?[A-Za-z0-9._]{3,24}" title="3 à 24 caractères : lettres, chiffres, . et _" required></label>
+   <label class="field"><span>Mot de passe (8 caractères min.)</span><input class="inp" type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+   <div class="field"><span>Ta couleur</span><div class="colors">${COLORS.map((c,i)=>`<button type="button" class="${i===V.wc?'on':''}" data-a="wcolor" data-i="${i}" style="background:linear-gradient(135deg,${c[0]},${c[1]})" aria-label="Couleur ${i+1}"></button>`).join('')}</div></div>
+   <button class="btn grad block" style="margin-top:20px">Entrer dans Orbi</button></form>`
+  :`<form data-form="login">
+   <label class="field"><span>Nom d'utilisateur</span><input class="inp" name="handle" maxlength="25" autocapitalize="off" autocomplete="username" required></label>
+   <label class="field"><span>Mot de passe</span><input class="inp" type="password" name="password" autocomplete="current-password" required></label>
+   <button class="btn grad block" style="margin-top:20px">Se connecter</button></form>`}
+  </div>`;
   $('#welcome').classList.add('open');document.body.style.overflow='hidden';
 }
-
-/* ---------- Connexion quotidienne ---------- */
-function daily(){
-  const today=dayKey(),y=shiftDay(today,-1);
-  if(S.streak.last!==today){S.streak.n=S.streak.last===y?S.streak.n+1:1;S.streak.last=today;S.orbes+=5;if(S.streak.n>1)setTimeout(()=>toast(`Série de ${S.streak.n} jours · +5 Orbes`,'flame'),600)}
-  for(const d of Object.keys(S.spot)){if(d<today&&!S.spot[d].done){S.spot[d].done=1;const b=board(d),rk=b.findIndex(e=>e.uid==='me')+1;if(rk===1){S.orbes+=100;notif({type:'spot',uid:'orbi',pid:S.spot[d].pid,text:`🏆 <b>Ta photo a gagné le Spot « ${esc(themeOf(d).n)} » !</b> Elle fait la Une d'Orbi aujourd'hui. +100 Orbes.`})}else if(rk)notif({type:'spot',uid:'orbi',pid:S.spot[d].pid,text:`Résultat du Spot « ${esc(themeOf(d).n)} » : tu termines <b>n°${rk}</b> sur ${b.length}. Le thème d'aujourd'hui t'attend !`})}}
-  S.stories=S.stories.filter(s=>Date.now()-s.t<864e5);
-  save();
-}
+function closeAuth(){$('#welcome').classList.remove('open');$('#welcome').innerHTML='';document.body.style.overflow=''}
 
 /* ---------- Démarrage ---------- */
-applyTheme();
-if(S.me)daily();
-tick(true);
-render();
-if(!S.me)showWelcome();
-let lastDay=dayKey();
+function afterLogin(isNew){
+  closeAuth();
+  if(ME.streakUp&&ME.streak>1)setTimeout(()=>toast(`Série de ${ME.streak} jours · +5 Orbes`,'flame'),600);
+  if(isNew)setTimeout(()=>toast('Bienvenue sur Orbi ! +5 Orbes','sparkle'),400);
+  const qs=new URLSearchParams(location.search),p=qs.get('p'),u=qs.get('u');
+  if(p||u)history.replaceState(null,'',location.pathname);
+  if(u){V.sub={h:u};render()}else{render();if(p)safe(()=>openPost(+p))}
+}
+async function refreshMe(){
+  if(!TOKEN||!ME)return;
+  try{const prevDay=ME.day,prevJoined=ME.joined;const m=await api('/me');CLOCK=(m.now||Date.now())-Date.now();ME={...ME,...m};updateBadges();
+    if(m.day!==prevDay&&!V.draft&&!V.story)render(true);else if(m.joined!==prevJoined)renderTabs()}catch(e){}
+}
+async function boot(){
+  applyTheme();
+  if(!TOKEN){showAuth('signup');return}
+  $('#view').innerHTML=loader();
+  try{ME=await api('/me');CLOCK=(ME.now||Date.now())-Date.now();afterLogin(false)}
+  catch(e){if(TOKEN)$('#view').innerHTML=`<div class="empty">${I('x')}<h4>Connexion impossible</h4>${esc(e.message)}<br><button class="btn soft" style="margin-top:14px" onclick="location.reload()">Réessayer</button></div>`}
+}
+boot();
 setInterval(()=>{
+  if(!ME)return;
   const s=leftStr(),[h,m,sec]=left();
   document.querySelectorAll('[data-cd]').forEach(e=>e.textContent=s);
   const H=document.querySelector('[data-cdh]');if(H){H.textContent=pad(h);document.querySelector('[data-cdm]').textContent=pad(m);document.querySelector('[data-cds]').textContent=pad(sec)}
-  if(dayKey()!==lastDay){lastDay=dayKey();if(S.me)daily();if(!V.story&&!V.draft)render()}
+  if(leftMs()<=0&&!V.dayFlip){V.dayFlip=true;setTimeout(async()=>{await refreshMe();V.dayFlip=false},2500)}
 },1000);
-setInterval(()=>{if(S.me)tick()},5000);
-setInterval(()=>{if(V.tab==='spot'&&!V.sub&&!$('#sheet').classList.contains('open'))refreshBoardSoft()},15000);
-function refreshBoardSoft(){const b=$('.board');if(!b)return;const day=dayKey(),bd=board(day),max=bd[0].votes||1;b.querySelectorAll('.lb').forEach(row=>{const e=bd.find(x=>(x.post?x.post.id:x.uid)===row.dataset.id);if(!e)return;row.querySelector('.vt').firstChild.textContent=fmt(e.votes);row.querySelector('.bar i').style.width=Math.round(e.votes/max*100)+'%'})}
-let rw=innerWidth;addEventListener('resize',()=>{if((rw>=1320)!==(innerWidth>=1320)){rw=innerWidth;renderRail()}});
+setInterval(refreshMe,20000);
+setInterval(()=>{if(ME&&V.tab==='spot'&&!V.sub&&!$('#sheet').classList.contains('open')&&!document.hidden&&!document.querySelector('.duel .win'))render(true)},20000);
+let rw=innerWidth;addEventListener('resize',()=>{if(ME&&(rw>=1320)!==(innerWidth>=1320)){rw=innerWidth;renderRail()}});
 </script>
 </body>
 </html>
